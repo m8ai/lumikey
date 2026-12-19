@@ -1,4 +1,5 @@
 # Baut bei jedem Versions-Tag (z. B. v1.0.0) beide EXE-Varianten und veröffentlicht sie als GitHub-Release.
+# Ein bereits vorhandenes Release zum selben Tag wird dabei ersetzt.
 #   git tag v1.0.1
 #   git push origin v1.0.1
 name: Release
@@ -68,11 +69,23 @@ jobs:
           "@
           # PowerShell erweitert Platzhalter nicht für externe Programme – Dateien daher explizit übergeben.
           $files = (Get-ChildItem release -Filter *.exe).FullName
+
+          # Ein vorhandenes Release zu diesem Tag (auch ein Entwurf, z. B. nach gelöschtem Tag) wird
+          # vollständig ersetzt, damit keine alten Dateien übrig bleiben. Der Tag selbst bleibt erhalten.
           gh release view $env:TAG *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG @files --clobber
-            gh release edit $env:TAG --title "Lumikey $env:TAG" --notes $notes
-          } else {
-            gh release create $env:TAG @files --title "Lumikey $env:TAG" --notes $notes
+            gh release delete $env:TAG --yes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+          gh release create $env:TAG @files --verify-tag --latest --title "Lumikey $env:TAG" --notes $notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Prüfen, dass das Release wirklich veröffentlicht (kein Entwurf) ist und beide Dateien enthält.
+          $info = gh release view $env:TAG --json isDraft,assets | ConvertFrom-Json
+          if ($info.isDraft -or $info.assets.Count -ne 2) {
+            Write-Error "Release unvollständig: Entwurf=$($info.isDraft), Dateien=$($info.assets.Count)"
+            exit 1
+          }
+          $info.assets | ForEach-Object { "$($_.name)  $([math]::Round($_.size / 1MB, 1)) MB" }
+          $LASTEXITCODE = 0
