@@ -11,6 +11,7 @@ Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziel
 - **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen.
 - **Farben & Effekte**: Statisch, Atmen, Farbzyklus, Regenbogenwelle, Farbverlauf und Zonen. Dazu Helligkeit, Geschwindigkeit und eigene Farben für einzelne Tasten. Eine Live-Vorschau zeigt das Ergebnis.
 - **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
+- **Tastenkürzel-Anleitung**: Für Tastaturen, die Lumikey nicht steuern kann, zeigt die App, mit welchen FN-Tasten du die Beleuchtung direkt an der Tastatur bedienst (mitgeliefert für die Cherry Xtrfy K5V2, für andere Modelle selbst eintragbar).
 
 ## Unterstützte Tastaturen
 
@@ -33,7 +34,13 @@ Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe
 Tastaturen, die unter *Einstellungen › Personalisierung › Dynamische Beleuchtung* erscheinen, werden über die in Windows 11 eingebaute LampArray-API gesteuert. Hier funktionieren alle Lumikey-Effekte, auch Einzeltastenfarben.
 Windows gibt diese Steuerung nur der App im Vordergrund frei. Soll Lumikey die Farben auch im Hintergrund halten, wähle Lumikey dort als Hintergrundsteuerung aus.
 
-Tastaturen ohne beide Möglichkeiten werden aufgelistet, ihre Beleuchtung lässt sich aber nicht ansteuern.
+### 3. Tastaturen ohne Steuerung: Tastenkürzel-Anleitung
+
+Tastaturen ohne beide Möglichkeiten werden aufgelistet, ihre Beleuchtung lässt sich aber nicht ansteuern. Viele davon bedient man direkt an der Tastatur mit FN-Tastenkombinationen. Dafür gibt es in den Details jeder Tastatur die Schaltfläche **„Tastenkürzel für die Beleuchtung“**:
+
+- Für die **Cherry Xtrfy K5V2** (USB 1C6C:C00C) ist eine Anleitung mitgeliefert: ein-/ausschalten, Helligkeit, Effekt-Geschwindigkeit, Wellen- und Tipp-Effekte, eigene Farben (K-COLOR, BG COLOR, K-LED), USB-3-Modus und Werkseinstellungen. Quelle sind Cherrys Kurzanleitung zur K5V2 und das Handbuch der Xtrfy K5 Compact.
+- Für jede andere Tastatur kannst du mit **Bearbeiten** eine eigene Anleitung eintragen, z. B. aus dem Handbuch. Eine Zeile pro Eintrag: `# Überschrift`, `FN + Taste | Was passiert` oder freier Hinweistext.
+- Eine eigene Anleitung ersetzt die mitgelieferte. **Eigene Anleitung verwerfen** stellt die mitgelieferte wieder her.
 
 ## Starten (Entwicklung)
 
@@ -83,7 +90,7 @@ Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.e
 | Datei | Inhalt |
 | --- | --- |
 | `lumikey-profile.json` | Alle RGB-Profile (Effekt, Farben, Zonen, Tastenfarben, VIA-Effekt) |
-| `lumikey-tastaturen.json` | Bekannte Tastaturen, Anzeigenamen, zugewiesene Profile, Ein/Aus, VIA-Fähigkeit |
+| `lumikey-tastaturen.json` | Bekannte Tastaturen, Anzeigenamen, USB-Kennung, zugewiesene Profile, Ein/Aus, VIA-Fähigkeit, eigene Tastenkürzel-Anleitungen |
 | `lumikey-einstellungen.json` | Standardprofil, Bildrate für Animationen |
 
 Mit `dotnet run` liegen die Dateien in `src/Lumikey.App/bin/Debug/net11.0-windows10.0.26100.0/`.

@@ -1,6 +1,7 @@
-﻿using Lumikey.App.Hardware;
+using Lumikey.App.Hardware;
 using Lumikey.App.Infrastructure;
 using Lumikey.Core.Models;
+using Lumikey.Core.Services;
 using Lumikey.Core.Via;
 
 namespace Lumikey.App.ViewModels;
@@ -170,8 +171,55 @@ public sealed class KeyboardViewModel : ObservableObject
     public string LampCountText => Device?.SupportsRgb == true ? $"{Device.LampCount} LEDs" : IsVia ? "LEDs: von der Firmware gesteuert" : "–";
     public string HardwareId => Device?.HardwareId ?? "–";
 
+    /// <summary>Mitgelieferte Tastenkürzel-Anleitung für dieses Modell, falls vorhanden.</summary>
+    public BuiltInGuide? BuiltInGuide => LightingGuides.Find(Entry.VendorId, Entry.ProductId);
+
+    /// <summary>Angezeigter Anleitungstext: eigener Text, sonst die mitgelieferte Anleitung.</summary>
+    public string GuideText => Entry.LightingGuide ?? BuiltInGuide?.Text ?? "";
+
+    public IReadOnlyList<GuideLine> GuideLines => LightingGuides.Parse(GuideText);
+    public bool HasGuide => GuideLines.Count > 0;
+    public bool HasBuiltInGuide => BuiltInGuide is not null;
+    public bool IsGuideCustom => Entry.LightingGuide is not null;
+
+    public string GuideSourceText => (IsGuideCustom, BuiltInGuide) switch
+    {
+        (true, _) => "Eigene Anleitung",
+        (false, { } b) => $"Mitgeliefert für {b.Model} · Quelle: {b.Source}",
+        _ => "Für dieses Modell ist keine Anleitung hinterlegt. Trage die Tastenkürzel aus dem Handbuch der Tastatur selbst ein.",
+    };
+
+    /// <summary>Kurzer Hinweis in der Tastatur-Übersicht.</summary>
+    public string GuideButtonText => HasGuide ? "⌨ Tastenkürzel für die Beleuchtung" : "⌨ Tastenkürzel-Anleitung anlegen";
+
+    /// <summary>Speichert einen eigenen Anleitungstext. Leer oder gleich der mitgelieferten Anleitung = mitgelieferte verwenden.</summary>
+    public void SaveGuide(string? text)
+    {
+        var normalized = (text ?? "").Replace("\r\n", "\n").Trim();
+        string? value = normalized.Length == 0 || normalized == BuiltInGuide?.Text.Trim() ? null : normalized;
+        if (Entry.LightingGuide != value)
+        {
+            Entry.LightingGuide = value;
+            NotifyGuide();
+            _changed(this);
+        }
+    }
+
+    private void NotifyGuide()
+    {
+        OnPropertyChanged(nameof(BuiltInGuide));
+        OnPropertyChanged(nameof(GuideText));
+        OnPropertyChanged(nameof(GuideLines));
+        OnPropertyChanged(nameof(HasGuide));
+        OnPropertyChanged(nameof(HasBuiltInGuide));
+        OnPropertyChanged(nameof(IsGuideCustom));
+        OnPropertyChanged(nameof(GuideSourceText));
+        OnPropertyChanged(nameof(GuideButtonText));
+    }
+
     public void RefreshEntry()
     {
+        NotifyGuide();
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(DeviceName));
         OnPropertyChanged(nameof(SupportsRgb));

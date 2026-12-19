@@ -12,7 +12,7 @@ public sealed class KeyboardRegistry(LumikeyStore store)
         store.Keyboards.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Meldet eine gerade erkannte Tastatur. Legt sie an oder aktualisiert Name/Fähigkeiten.</summary>
-    public KeyboardEntry Register(string key, string deviceName, bool supportsRgb)
+    public KeyboardEntry Register(string key, string deviceName, bool supportsRgb, int? vendorId = null, int? productId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
@@ -30,6 +30,12 @@ public sealed class KeyboardRegistry(LumikeyStore store)
 
         // RGB-Fähigkeit bleibt erhalten, wenn sie einmal erkannt wurde.
         entry.SupportsRgb |= supportsRgb;
+        if (vendorId is not null && productId is not null)
+        {
+            entry.VendorId = vendorId;
+            entry.ProductId = productId;
+        }
+
         entry.LastSeen = DateTimeOffset.Now;
         return entry;
     }

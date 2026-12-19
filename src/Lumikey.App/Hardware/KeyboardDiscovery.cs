@@ -14,9 +14,15 @@ public sealed class DetectedKeyboard
     /// <summary>Geräteschnittstelle für VIA (Raw HID, Usage Page 0xFF60), falls vorhanden.</summary>
     public string? ViaDevicePath { get; init; }
 
+    /// <summary>USB-Herstellerkennung (VID), falls bekannt.</summary>
+    public int? VendorId { get; init; }
+
+    /// <summary>USB-Produktkennung (PID), falls bekannt.</summary>
+    public int? ProductId { get; init; }
+
     public bool SupportsRgb => LampArray is not null;
     public int LampCount => LampArray?.LampCount ?? 0;
-    public string HardwareId => LampArray is { } l ? $"VID {l.HardwareVendorId:X4} / PID {l.HardwareProductId:X4}" : "–";
+    public string HardwareId => VendorId is { } v && ProductId is { } p ? $"VID {v:X4} / PID {p:X4}" : "–";
 }
 
 /// <summary>
@@ -154,6 +160,16 @@ public sealed class KeyboardDiscovery : IDisposable
 
         var result = new Dictionary<string, (string Name, LampArray? Lamps)>(StringComparer.OrdinalIgnoreCase);
         var viaPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var usbIds = new Dictionary<string, (int? Vid, int? Pid)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var info in hid.Concat(via))
+        {
+            var ids = Lumikey.Core.Services.LightingGuides.IdsFromDevicePath(info.Id);
+            if (ids.VendorId is not null)
+            {
+                usbIds.TryAdd(KeyFor(info, out _), ids);
+            }
+        }
+
         foreach (var info in via)
         {
             viaPaths[KeyFor(info, out _)] = info.Id;
@@ -170,6 +186,7 @@ public sealed class KeyboardDiscovery : IDisposable
             var key = KeyFor(info, out var container);
             var name = await NameForAsync(info, container);
             result[key] = (name, lampArray);
+            usbIds[key] = (lampArray.HardwareVendorId, lampArray.HardwareProductId);
         }
 
         foreach (var info in hid)
@@ -200,6 +217,8 @@ public sealed class KeyboardDiscovery : IDisposable
                 Name = kv.Value.Name,
                 LampArray = kv.Value.Lamps,
                 ViaDevicePath = viaPaths.GetValueOrDefault(kv.Key),
+                VendorId = usbIds.TryGetValue(kv.Key, out var ids) ? ids.Vid : null,
+                ProductId = usbIds.TryGetValue(kv.Key, out var ids2) ? ids2.Pid : null,
             })
             .OrderByDescending(k => k.SupportsRgb)
             .ThenBy(k => k.Name, StringComparer.CurrentCultureIgnoreCase)

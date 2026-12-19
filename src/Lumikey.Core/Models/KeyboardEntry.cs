@@ -20,6 +20,18 @@ public sealed class KeyboardEntry
     /// <summary>Über das VIA-Protokoll steuerbar (QMK-Firmware, z. B. Keychron).</summary>
     public bool SupportsVia { get; set; }
 
+    /// <summary>USB-Herstellerkennung (VID), falls bekannt.</summary>
+    public int? VendorId { get; set; }
+
+    /// <summary>USB-Produktkennung (PID), falls bekannt.</summary>
+    public int? ProductId { get; set; }
+
+    /// <summary>
+    /// Eigene Anleitung, mit welchen Tasten die Beleuchtung an der Tastatur bedient wird.
+    /// null = mitgelieferte Anleitung für dieses Modell verwenden (falls vorhanden).
+    /// </summary>
+    public string? LightingGuide { get; set; }
+
     [JsonIgnore]
     public bool HasControllableLighting => SupportsRgb || SupportsVia;
 

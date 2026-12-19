@@ -1,4 +1,4 @@
-﻿<Window x:Class="Lumikey.App.MainWindow"
+<Window x:Class="Lumikey.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Lumikey.App.Controls"
@@ -81,8 +81,12 @@
                                     Visibility="{Binding IsVia, Converter={StaticResource BoolToVis}}"
                                     ToolTip="Schreibt die aktuelle Beleuchtung in den Speicher der Tastatur, sodass sie auch ohne Lumikey und nach dem Ausstecken erhalten bleibt" />
                         </StackPanel>
-                        <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" Text="Diese Tastatur hat keine über Windows steuerbare RGB-Beleuchtung."
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Text="Lumikey kann die Beleuchtung dieser Tastatur nicht steuern. Du bedienst sie mit Tastenkürzeln direkt an der Tastatur."
                                    Visibility="{Binding SupportsRgb, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                        <Button Content="{Binding GuideButtonText}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                                Command="{Binding DataContext.OpenGuideCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ToolTip="Anleitung, mit welchen Tasten du die Beleuchtung an der Tastatur einschaltest, Effekte wechselst und Farben änderst" />
 
                         <Button Content="Aus Liste entfernen" Margin="0,12,0,0" HorizontalAlignment="Left"
                                 Command="{Binding DataContext.ForgetKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"

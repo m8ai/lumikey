@@ -80,6 +80,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         AllOffCommand = new RelayCommand(() => SetAll(false));
         OpenLightingSettingsCommand = new RelayCommand(OpenLightingSettings);
         OpenDataFolderCommand = new RelayCommand(OpenDataFolder);
+        OpenGuideCommand = new RelayCommand(OpenGuide, () => SelectedKeyboard is not null);
         SaveToKeyboardCommand = new RelayCommand(async () => await SaveToKeyboardAsync(), () => SelectedKeyboard is { IsVia: true });
 
         StatusMessage = store.LoadWarnings.Count > 0
@@ -153,6 +154,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand OpenLightingSettingsCommand { get; }
     public ICommand OpenDataFolderCommand { get; }
     public ICommand SaveToKeyboardCommand { get; }
+    public ICommand OpenGuideCommand { get; }
+
+    /// <summary>Öffnet die Tastenkürzel-Anleitung der ausgewählten Tastatur.</summary>
+    private void OpenGuide()
+    {
+        if (SelectedKeyboard is { } keyboard)
+        {
+            new GuideWindow(keyboard) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+        }
+    }
 
     // ---------- Umbenennen ----------
 
@@ -369,7 +380,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         foreach (var device in detected)
         {
             connectedKeys.Add(device.Key);
-            var entry = _registry.Register(device.Key, device.Name, device.SupportsRgb);
+            var entry = _registry.Register(device.Key, device.Name, device.SupportsRgb, device.VendorId, device.ProductId);
             var vm = Keyboards.FirstOrDefault(k => string.Equals(k.Key, entry.Key, StringComparison.OrdinalIgnoreCase));
             if (vm is null)
             {
