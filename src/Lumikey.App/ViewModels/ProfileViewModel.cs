@@ -142,6 +142,14 @@ public sealed class ProfileViewModel : ObservableObject
         : "Die Tastatur verwendet diesen Firmware-Effekt mit der Farbe, Helligkeit und Geschwindigkeit dieses Profils. " +
           "Kennt eine Tastatur ihn nicht, wird der automatische Effekt verwendet. Die Vorschau oben zeigt weiterhin den Lumikey-Effekt.";
 
+    /// <summary>Warnung, wenn VIA-Tastaturen das Profil nur einfarbig darstellen können.</summary>
+    public string? ViaWarning => ViaStateMapper.Limitation(Model) is { } lost
+        ? $"Auf VIA-Tastaturen (z. B. Ducky ProjectD, Keychron) nicht darstellbar: {lost}. " +
+          "VIA kann nur eine Farbe pro Effekt übertragen; Farben für einzelne Tasten oder Bereiche gibt es dort nur mit Windows-Dynamic-Lighting-Tastaturen."
+        : null;
+
+    public bool HasViaWarning => ViaWarning is not null;
+
     public bool ShowPrimary => Model.Effect is EffectType.Static or EffectType.Breathing or EffectType.Gradient || Model.ViaEffect is not null;
     public bool ShowSecondary => Model.Effect is EffectType.Breathing or EffectType.Gradient;
     public bool ShowSpeed => EffectEngine.IsAnimated(Model);
@@ -353,6 +361,8 @@ public sealed class ProfileViewModel : ObservableObject
     {
         _revision++;
         OnPropertyChanged(nameof(Revision));
+        OnPropertyChanged(nameof(ViaWarning));
+        OnPropertyChanged(nameof(HasViaWarning));
         _changed(this);
     }
 }

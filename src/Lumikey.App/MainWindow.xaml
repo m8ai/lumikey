@@ -196,6 +196,13 @@
                                     <ComboBox ItemsSource="{x:Static vm:ProfileViewModel.ViaEffectOptions}" DisplayMemberPath="Name"
                                               SelectedItem="{Binding SelectedViaEffect}" MaxDropDownHeight="360" />
                                     <TextBlock Text="{Binding ViaHint}" Margin="0,4,0,0" FontSize="12" Style="{StaticResource Muted}" />
+                                    <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="6" BorderThickness="1"
+                                            BorderBrush="#D9A400" Background="#22D9A400"
+                                            Visibility="{Binding HasViaWarning, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock TextWrapping="Wrap" FontSize="12">
+                                            <Run Text="⚠ " /><Run Text="{Binding ViaWarning, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </Border>
 
                                     <TextBlock Style="{StaticResource FieldLabel}">
                                         <Run Text="Helligkeit:" /> <Run Text="{Binding Brightness, Mode=OneWay}" /><Run Text=" %" />

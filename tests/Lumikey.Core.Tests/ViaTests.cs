@@ -370,4 +370,19 @@ public sealed class ViaTests
         Assert.IsNull(System.Text.Json.JsonSerializer.Deserialize<RgbProfile>("""{ "ViaEffect": 0 }""")!.ViaEffect, "0 = aus → automatisch");
         Assert.IsNull(System.Text.Json.JsonSerializer.Deserialize<RgbProfile>("""{ "ViaEffect": null }""")!.ViaEffect);
     }
+
+    [TestMethod]
+    public void Limitation_NamesWhatViaCannotShow()
+    {
+        Assert.IsNull(ViaStateMapper.Limitation(new RgbProfile { Effect = EffectType.Breathing }));
+
+        var zones = new RgbProfile { Effect = EffectType.Zones, ZoneColors = [new RgbColor(0, 200, 120), RgbColor.White] };
+        StringAssert.Contains(ViaStateMapper.Limitation(zones), "Zonen");
+
+        var wasd = new RgbProfile { KeyColors = { ["W"] = new RgbColor(255, 0, 0) } };
+        StringAssert.Contains(ViaStateMapper.Limitation(wasd), "Einzeltastenfarben");
+
+        // Expliziter VIA-Effekt: Zonen spielen dann keine Rolle
+        Assert.IsNull(ViaStateMapper.Limitation(new RgbProfile { Effect = EffectType.Zones, ZoneColors = zones.ZoneColors, ViaEffect = "cycle_all" }));
+    }
 }

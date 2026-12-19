@@ -313,7 +313,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (SelectedProfile is { } profile && SelectedKeyboard is { } keyboard)
         {
             keyboard.ProfileId = profile.Id;
-            StatusMessage = $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet.";
+            StatusMessage = keyboard.IsVia && Lumikey.Core.Via.ViaStateMapper.Limitation(profile.Model) is { } lost
+                ? $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet – über VIA nur einfarbig, nicht darstellbar: {lost}."
+                : $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet.";
         }
     }
 

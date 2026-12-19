@@ -58,6 +58,31 @@ public static class ViaStateMapper
         return catalog.NumberOf(automatic) is not null ? automatic : ViaEffects.SolidColor;
     }
 
+    /// <summary>
+    /// Was eine VIA-Tastatur von diesem Profil nicht darstellen kann (VIA überträgt nur eine Farbe pro Effekt),
+    /// oder null, wenn alles darstellbar ist.
+    /// </summary>
+    public static string? Limitation(RgbProfile profile)
+    {
+        var lost = new List<string>();
+        if (profile.ViaEffect is null && profile.Effect == EffectType.Zones && profile.ZoneColors.Distinct().Count() > 1)
+        {
+            lost.Add("Zonen (es leuchtet die erste Zonenfarbe)");
+        }
+
+        if (profile.ViaEffect is null && profile.Effect == EffectType.Gradient && profile.PrimaryColor != profile.SecondaryColor)
+        {
+            lost.Add("Farbverlauf (es leuchtet die linke Farbe)");
+        }
+
+        if (profile.KeyColors.Count > 0)
+        {
+            lost.Add("Einzeltastenfarben (sie entfallen)");
+        }
+
+        return lost.Count == 0 ? null : string.Join(", ", lost);
+    }
+
     public static string AutomaticEffect(EffectType effect) => effect switch
     {
         EffectType.Breathing => ViaEffects.Breathing,
