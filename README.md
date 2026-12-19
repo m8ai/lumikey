@@ -64,6 +64,15 @@ Das Ergebnis ist jeweils eine einzige `Lumikey.exe`. Kopiere sie in einen Ordner
 
 Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die EXE einmalig in einen Cache-Ordner (`%TEMP%\.net\Lumikey\…`). Das ist nötig, weil WPF sonst nicht aus einer einzelnen Datei startet. Diesen Cache kannst du jederzeit löschen.
 
+### GitHub-Release
+
+Fertige EXE-Dateien gibt es unter [Releases](https://github.com/m8ai/lumikey/releases). Ein neues Release entsteht automatisch, sobald ein Versions-Tag gepusht wird. Der Workflow `.github/workflows/release.yml` testet dann, baut beide Varianten und lädt sie hoch:
+
+```powershell
+git tag v1.0.1
+git push origin v1.0.1
+```
+
 ## Wo liegen die Daten?
 
 Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.exe`**:

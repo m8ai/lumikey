@@ -1,0 +1,78 @@
+# Baut bei jedem Versions-Tag (z. B. v1.0.0) beide EXE-Varianten und veröffentlicht sie als GitHub-Release.
+#   git tag v1.0.1
+#   git push origin v1.0.1
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Vorhandener Tag, z. B. v1.0.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Tests
+        run: dotnet test -c Release
+
+      - name: EXE ohne eingebautes .NET
+        run: dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o publish/ohne-runtime -p:Version=$($env:TAG.TrimStart('v'))
+
+      - name: EXE mit eingebautem .NET
+        run: dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained -o publish/mit-runtime -p:Version=$($env:TAG.TrimStart('v'))
+
+      - name: Dateien benennen
+        run: |
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item publish/ohne-runtime/Lumikey.exe "release/Lumikey-$env:TAG-win-x64-ohne-runtime.exe"
+          Copy-Item publish/mit-runtime/Lumikey.exe  "release/Lumikey-$env:TAG-win-x64-mit-runtime.exe"
+          Get-ChildItem release | Format-Table Name, Length
+
+      - name: GitHub-Release erstellen oder aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          ## Lumikey $env:TAG
+
+          Lokale Windows-11-App zum Verwalten von Tastaturen und ihrer RGB-Beleuchtung.
+          Steuert Tastaturen über Windows *Dynamische Beleuchtung* und über **VIA** (QMK, z. B. Keychron).
+
+          ### Downloads
+          | Datei | Voraussetzung |
+          | --- | --- |
+          | ``Lumikey-$env:TAG-win-x64-ohne-runtime.exe`` | [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) muss installiert sein (kleiner) |
+          | ``Lumikey-$env:TAG-win-x64-mit-runtime.exe`` | Läuft ohne installiertes .NET (größer) |
+
+          Die EXE in einen Ordner mit Schreibrechten legen (nicht *C:\Program Files*). Die Daten liegen als JSON-Dateien direkt daneben.
+          Details siehe README.
+          "@
+          # PowerShell erweitert Platzhalter nicht für externe Programme – Dateien daher explizit übergeben.
+          $files = (Get-ChildItem release -Filter *.exe).FullName
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG @files --clobber
+            gh release edit $env:TAG --title "Lumikey $env:TAG" --notes $notes
+          } else {
+            gh release create $env:TAG @files --title "Lumikey $env:TAG" --notes $notes
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
