@@ -31,6 +31,7 @@ public sealed class ProfileViewModel : ObservableObject
     ];
 
     private readonly Action<ProfileViewModel> _changed;
+    private int _revision;
     private bool _isDefault;
     private string? _selectedKeyName;
     private RgbColor _keyColorToAssign = new(255, 0, 0);
@@ -318,10 +319,13 @@ public sealed class ProfileViewModel : ObservableObject
         Changed(nameof(KeyColors));
     }
 
+    /// <summary>Zählt jede Änderung am Modell, damit die Vorschau nur dann neu zeichnet.</summary>
+    public int Revision => _revision;
+
     private void Changed([System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
         OnPropertyChanged(name);
-        _changed(this);
+        Bump();
     }
 
     private void Changed(params string[] names)
@@ -331,6 +335,13 @@ public sealed class ProfileViewModel : ObservableObject
             OnPropertyChanged(name);
         }
 
+        Bump();
+    }
+
+    private void Bump()
+    {
+        _revision++;
+        OnPropertyChanged(nameof(Revision));
         _changed(this);
     }
 }

@@ -1,9 +1,9 @@
 namespace Lumikey.Core.Via;
 
 /// <summary>Was die Tastatur beim Prüfen gemeldet hat.</summary>
-public sealed record ViaCapabilities(ushort ProtocolVersion, ViaLightingChannel Channel)
+/// <param name="UsesChannels">true: Befehle mit Kanal (Protokoll 11+); false: alte Wert-IDs 0x80–0x83.</param>
+public sealed record ViaCapabilities(ushort ProtocolVersion, ViaLightingChannel Channel, bool UsesChannels)
 {
-    public bool UsesChannels => ProtocolVersion >= ViaProtocol.FirstChannelProtocol;
 
     public bool SupportsColor => Channel is ViaLightingChannel.RgbMatrix or ViaLightingChannel.RgbLight;
 
@@ -46,16 +46,16 @@ public sealed class ViaLightingClient(IViaTransport transport)
                     ViaProtocol.Packet(ViaProtocol.CustomGetValue, (byte)channel, ViaProtocol.ValueBrightness), cancellationToken);
                 if (!ViaProtocol.IsUnhandled(response))
                 {
-                    return Capabilities = new ViaCapabilities(version, channel);
+                    return Capabilities = new ViaCapabilities(version, channel, UsesChannels: true);
                 }
             }
 
-            return null;
+            // Manche Firmware meldet eine neue Version, kennt aber nur die alten Werte.
         }
 
-        // Altes Protokoll: ein gemeinsamer Satz Beleuchtungswerte ohne Kanal.
+        // Altes Protokoll (bis Version 10): ein gemeinsamer Satz Beleuchtungswerte ohne Kanal.
         var legacy = await transport.ExchangeAsync(ViaProtocol.Packet(ViaProtocol.CustomGetValue, ViaProtocol.LegacyBrightness), cancellationToken);
-        return ViaProtocol.IsUnhandled(legacy) ? null : Capabilities = new ViaCapabilities(version, ViaLightingChannel.RgbLight);
+        return ViaProtocol.IsUnhandled(legacy) ? null : Capabilities = new ViaCapabilities(version, ViaLightingChannel.RgbLight, UsesChannels: false);
     }
 
     /// <summary>Überträgt den Zustand. Mit force wird alles neu gesendet (z. B. nach dem Anstecken).</summary>
@@ -92,6 +92,15 @@ public sealed class ViaLightingClient(IViaTransport transport)
             return;
         }
 
+        var turningOn = last is null || last.Value.IsOff;
+        if (turningOn && !caps.UsesChannels)
+        {
+            // Alte Firmware (Protokoll 10, z. B. Keychron V3): Solange die Beleuchtung aus ist, verwirft sie
+            // Helligkeit und Effekt. Der erste Effekt-Befehl schaltet nur ein (und setzt Effekt 1) –
+            // daher zuerst einschalten, dann alle Werte senden; der Effekt folgt unten ein zweites Mal.
+            await SetAsync(caps, ViaProtocol.ValueEffect, ViaProtocol.LegacyEffect, cancellationToken, state.Effect);
+        }
+
         if (last is null || last.Value.Hue != state.Hue || last.Value.Saturation != state.Saturation)
         {
             await SetAsync(caps, ViaProtocol.ValueColor, ViaProtocol.LegacyColor, cancellationToken, state.Hue, state.Saturation);
@@ -104,10 +113,11 @@ public sealed class ViaLightingClient(IViaTransport transport)
 
         if (last is null || last.Value.Speed != state.Speed)
         {
-            await SetAsync(caps, ViaProtocol.ValueEffectSpeed, ViaProtocol.LegacyEffectSpeed, cancellationToken, state.Speed);
+            var speed = caps.UsesChannels ? state.Speed : ViaProtocol.ToLegacySpeed(state.Speed);
+            await SetAsync(caps, ViaProtocol.ValueEffectSpeed, ViaProtocol.LegacyEffectSpeed, cancellationToken, speed);
         }
 
-        if (last is null || last.Value.Effect != state.Effect)
+        if (turningOn || last!.Value.Effect != state.Effect)
         {
             await SetAsync(caps, ViaProtocol.ValueEffect, ViaProtocol.LegacyEffect, cancellationToken, state.Effect);
         }

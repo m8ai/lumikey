@@ -24,6 +24,7 @@ Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe
 - Einzeltastenfarben, Farbverlauf und Zonen kennt das VIA-Protokoll nicht. Auf VIA-Tastaturen wird dafür die erste Farbe des Profils einfarbig verwendet.
 - Änderungen gelten sofort, sind aber nur vorübergehend. Mit **„Dauerhaft in Tastatur speichern“** landen sie im Speicher der Tastatur und bleiben auch ohne Lumikey und nach dem Ausstecken erhalten.
 - Die Effektliste entspricht der Standard-Firmware von Keychron. Bei anderen Firmwares kann die Nummerierung abweichen.
+- Ältere Firmware mit VIA-Protokoll 10 (z. B. Keychron V3 im Auslieferungszustand) wird ebenfalls unterstützt. Sie kennt meist weniger Effekte (bei der V3: 1–13) und nur vier Geschwindigkeitsstufen. Lumikey rechnet die Geschwindigkeit entsprechend um. Welches Protokoll deine Tastatur spricht, steht in den Details unter „Steuerung“.
 
 ### 2. Windows „Dynamische Beleuchtung“
 
@@ -48,7 +49,7 @@ dotnet test
 
 ## Veröffentlichen (eine einzelne EXE)
 
-**Ohne eingebautes .NET** (klein, ca. 27 MB). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
+**Ohne eingebautes .NET** (klein, ca. 27 MB, vorkompiliert mit ReadyToRun für weniger CPU-Last). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
 
 ```powershell
 dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o publish/ohne-runtime

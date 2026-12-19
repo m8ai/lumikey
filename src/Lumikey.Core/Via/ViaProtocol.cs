@@ -13,25 +13,44 @@ public static class ViaProtocol
 
     // Befehle
     public const byte GetProtocolVersion = 0x01;
-    public const byte CustomSetValue = 0x07;   // ab Protokoll 10; vorher "lighting_set_value"
-    public const byte CustomGetValue = 0x08;   // ab Protokoll 10; vorher "lighting_get_value"
-    public const byte CustomSave = 0x09;       // ab Protokoll 10; vorher "lighting_save"
+    public const byte CustomSetValue = 0x07;   // ab Protokoll 11; vorher "lighting_set_value"
+    public const byte CustomGetValue = 0x08;   // ab Protokoll 11; vorher "lighting_get_value"
+    public const byte CustomSave = 0x09;       // ab Protokoll 11; vorher "lighting_save"
     public const byte Unhandled = 0xFF;
 
-    /// <summary>Ab dieser Protokollversion werden Kanäle (channel) verwendet.</summary>
-    public const ushort FirstChannelProtocol = 10;
+    /// <summary>
+    /// Ab dieser Protokollversion werden Kanäle (channel) verwendet (QMK 0.19, VIA 3).
+    /// Firmware mit Protokoll 10 (z. B. ältere Keychron V-Serie) kennt nur die alten Werte 0x80–0x83
+    /// und ignoriert Kanal-Befehle stillschweigend, ohne sie als unbekannt zu melden.
+    /// </summary>
+    public const ushort FirstChannelProtocol = 11;
 
-    // Werte innerhalb eines Beleuchtungskanals (ab Protokoll 10)
+    // Werte innerhalb eines Beleuchtungskanals (ab Protokoll 11)
     public const byte ValueBrightness = 1;
     public const byte ValueEffect = 2;
     public const byte ValueEffectSpeed = 3;
     public const byte ValueColor = 4;
 
-    // Werte im alten Protokoll (vor Version 10, ohne Kanal)
+    // Werte im alten Protokoll (bis Protokoll 10, ohne Kanal)
     public const byte LegacyBrightness = 0x80;
     public const byte LegacyEffect = 0x81;
     public const byte LegacyEffectSpeed = 0x82;
     public const byte LegacyColor = 0x83;
+
+    /// <summary>Höchste Geschwindigkeitsstufe im alten Protokoll (0–3; größere Werte setzt die Firmware auf 2).</summary>
+    public const byte LegacyMaxSpeed = 3;
+
+    /// <summary>
+    /// QMK-Geschwindigkeit 0–255 → Stufe 0–3 des alten Protokolls.
+    /// Grenzen entsprechen den Lumikey-Geschwindigkeiten 0,75 / 1,5 / 3, damit "normal" (1) Stufe 1 ist.
+    /// </summary>
+    public static byte ToLegacySpeed(byte speed) => speed switch
+    {
+        < 92 => 0,
+        < 144 => 1,
+        < 192 => 2,
+        _ => LegacyMaxSpeed,
+    };
 
     public static byte[] Packet(params byte[] bytes)
     {

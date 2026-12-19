@@ -21,7 +21,7 @@ internal sealed class FakeViaKeyboard(ushort protocol = 12, params ViaLightingCh
                 response[1] = (byte)(protocol >> 8);
                 response[2] = (byte)protocol;
                 break;
-            case ViaProtocol.CustomGetValue or ViaProtocol.CustomSetValue or ViaProtocol.CustomSave when protocol >= 10:
+            case ViaProtocol.CustomGetValue or ViaProtocol.CustomSetValue or ViaProtocol.CustomSave when protocol >= ViaProtocol.FirstChannelProtocol:
                 if (!channels.Contains((ViaLightingChannel)packet[1]))
                 {
                     response[0] = ViaProtocol.Unhandled;
@@ -29,9 +29,15 @@ internal sealed class FakeViaKeyboard(ushort protocol = 12, params ViaLightingCh
 
                 break;
             case ViaProtocol.CustomGetValue or ViaProtocol.CustomSetValue or ViaProtocol.CustomSave:
+                // Alte Firmware: ohne Beleuchtung unbekannt; unbekannte Werte (z. B. Kanal-Befehle)
+                // werden wie bei echter QMK-Firmware stillschweigend ignoriert und nur zurückgeschickt.
                 if (channels.Length == 0)
                 {
                     response[0] = ViaProtocol.Unhandled;
+                }
+                else if (packet[0] == ViaProtocol.CustomGetValue && packet[1] == ViaProtocol.LegacyBrightness)
+                {
+                    response[2] = 0xFF;
                 }
 
                 break;
@@ -171,12 +177,44 @@ public sealed class ViaTests
 
         await client.ApplyAsync(new ViaLightingState(1, 128, 200, 5, 6));
 
-        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyColor, 5, 6 }, keyboard.Sent[0][..4]);
-        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyEffect, 1 }, keyboard.Sent[3][..3]);
+        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyEffect, 1 }, keyboard.Sent[0][..3], "erst einschalten");
+        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyColor, 5, 6 }, keyboard.Sent[1][..4]);
+        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyEffect, 1 }, keyboard.Sent[4][..3]);
 
         keyboard.Sent.Clear();
         await client.SaveAsync();
         CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSave, 0 }, keyboard.Sent[0][..2]);
+    }
+
+    [TestMethod]
+    public async Task Protocol10_UsesLegacyValueIds_LikeKeychronV3()
+    {
+        // Echte Keychron V3 meldet Protokoll 10 und ignoriert Kanal-Befehle, ohne 0xFF zu senden.
+        var keyboard = new FakeViaKeyboard(10, ViaLightingChannel.RgbMatrix);
+        var client = new ViaLightingClient(keyboard);
+        var caps = await client.ProbeAsync();
+
+        Assert.IsNotNull(caps);
+        Assert.IsFalse(caps.UsesChannels);
+        keyboard.Sent.Clear();
+
+        await client.ApplyAsync(new ViaLightingState(1, 128, 200, 5, 6));
+        Assert.IsTrue(keyboard.Sent.All(p => p[1] is >= ViaProtocol.LegacyBrightness and <= ViaProtocol.LegacyColor), "nur alte Wert-IDs");
+        var speed = keyboard.Sent.Single(p => p[1] == ViaProtocol.LegacyEffectSpeed);
+        Assert.AreEqual((byte)1, speed[2], "Geschwindigkeit normal → Stufe 1 (alte Firmware kennt nur 0–3)");
+
+        keyboard.Sent.Clear();
+        await client.ApplyAsync(new ViaLightingState(0, 0, 0, 0, 0));
+        CollectionAssert.AreEqual(new byte[] { ViaProtocol.CustomSetValue, ViaProtocol.LegacyEffect, 0 }, keyboard.Sent[0][..3]);
+        Assert.AreEqual(1, keyboard.Sent.Count, "aus = nur Effekt 0");
+
+        // Wieder an: erst einschalten (Effekt), dann Farbe/Helligkeit/Tempo, dann Effekt erneut setzen
+        keyboard.Sent.Clear();
+        await client.ApplyAsync(new ViaLightingState(4, 128, 200, 5, 6));
+        CollectionAssert.AreEqual(
+            new byte[] { ViaProtocol.LegacyEffect, ViaProtocol.LegacyColor, ViaProtocol.LegacyBrightness, ViaProtocol.LegacyEffectSpeed, ViaProtocol.LegacyEffect },
+            keyboard.Sent.Select(p => p[1]).ToArray());
+        Assert.AreEqual((byte)4, keyboard.Sent[^1][2]);
     }
 
     [TestMethod]
@@ -231,6 +269,16 @@ public sealed class ViaTests
         Assert.AreEqual((byte)85, ViaStateMapper.FromProfile(zones, true).Hue, "erste Zone (Grün, 120°)");
 
         Assert.IsTrue(ViaStateMapper.FromProfile(profile, enabled: false).IsOff);
+    }
+
+    [TestMethod]
+    [DataRow(0.1, (byte)0)]
+    [DataRow(1.0, (byte)1)]
+    [DataRow(2.0, (byte)2)]
+    [DataRow(5.0, (byte)3)]
+    public void LegacySpeed_UsesFourSteps(double speed, byte expected)
+    {
+        Assert.AreEqual(expected, ViaProtocol.ToLegacySpeed(ViaStateMapper.MapSpeed(speed)));
     }
 
     [TestMethod]

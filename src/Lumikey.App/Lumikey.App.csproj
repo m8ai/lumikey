@@ -17,6 +17,9 @@
     <!-- Veröffentlichung als einzelne EXE, mit oder ohne eingebaute .NET-Runtime (Befehle siehe README.md). -->
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Vorkompiliert (ReadyToRun): weniger CPU-Last, weil kaum noch nachkompiliert wird. Nur für die Variante
+         ohne eingebaute Runtime: mit Runtime würde die EXE dadurch rund 23 MB größer. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != '' and '$(SelfContained)' != 'true'">true</PublishReadyToRun>
   </PropertyGroup>
 
   <!-- Nur für die Variante MIT eingebauter Runtime (self-contained). -->

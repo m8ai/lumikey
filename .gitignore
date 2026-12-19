@@ -16,3 +16,6 @@ lumikey-*.json
 
 # Claude Code (lokale Einstellungen)
 .claude/
+
+# Heruntergeladene Release-Dateien
+/Lumikey*.exe

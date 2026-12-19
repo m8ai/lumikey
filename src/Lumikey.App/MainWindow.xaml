@@ -169,7 +169,7 @@
                                 <Run Text="Farben &amp; Effekte:" /> <Run Text="{Binding Name, Mode=OneWay}" />
                             </TextBlock>
 
-                            <controls:KeyboardPreview Profile="{Binding Model}" SelectedKey="{Binding SelectedKeyName}" MaxWidth="900" HorizontalAlignment="Left" />
+                            <controls:KeyboardPreview Profile="{Binding Model}" Revision="{Binding Revision}" SelectedKey="{Binding SelectedKeyName}" MaxWidth="900" HorizontalAlignment="Left" />
                             <TextBlock Margin="0,4,0,0" FontSize="12" Style="{StaticResource Muted}"
                                        Text="Live-Vorschau. Gelb umrandete Tasten haben eine eigene Farbe. Klicke eine Taste an, um sie unten einzufärben." />
 

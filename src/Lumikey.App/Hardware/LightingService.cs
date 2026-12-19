@@ -13,6 +13,8 @@ namespace Lumikey.App.Hardware;
 /// </summary>
 public sealed class LightingService : IDisposable
 {
+    private static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(250);
+
     private readonly ConcurrentDictionary<string, Target> _targets = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _cts = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -71,7 +73,10 @@ public sealed class LightingService : IDisposable
                 }
             }
 
-            var delay = TimeSpan.FromSeconds(1.0 / _fps) - (_clock.Elapsed - frameStart);
+            // Ohne Dynamic-Lighting-Tastatur (z. B. nur VIA) gibt es nichts zu berechnen: selten nachsehen.
+            var delay = _targets.IsEmpty
+                ? IdleInterval
+                : TimeSpan.FromSeconds(1.0 / _fps) - (_clock.Elapsed - frameStart);
             try
             {
                 await Task.Delay(delay > TimeSpan.Zero ? delay : TimeSpan.FromMilliseconds(1), _cts.Token);
