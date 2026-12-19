@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- net11.0 mit Windows-Plattformkennung: nötig für WPF und für die in Windows 11
+         eingebaute Dynamic-Lighting-API (Windows.Devices.Lights.LampArray). -->
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Lumikey</AssemblyName>
+    <RootNamespace>Lumikey.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <!-- Für den direkten HID-Zugriff (LibraryImport) auf VIA-Tastaturen. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Veröffentlichung als einzelne EXE, mit oder ohne eingebaute .NET-Runtime (Befehle siehe README.md). -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <!-- Nur für die Variante MIT eingebauter Runtime (self-contained). -->
+  <PropertyGroup Condition="'$(SelfContained)' == 'true'">
+    <!-- WPF enthält gemischte native/.NET-Assemblys (z. B. DirectWriteForwarder.dll), die nicht direkt
+         aus dem Bundle geladen werden können. Daher wird beim ersten Start alles in einen Cache entpackt. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <!-- NETSDK1244 empfiehlt den In-Memory-Modus; mit dem stürzt WPF aber beim Start ab (BadImageFormatException). -->
+    <NoWarn>$(NoWarn);NETSDK1244</NoWarn>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lumikey.Core\Lumikey.Core.csproj" />
+  </ItemGroup>
+
+</Project>

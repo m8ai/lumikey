@@ -1,0 +1,74 @@
+namespace Lumikey.Core.Via;
+
+/// <summary>
+/// Konstanten und Paketaufbau des VIA-Protokolls (QMK-Firmware, z. B. Keychron).
+/// Pakete sind immer 32 Byte lang und gehen über die "Raw HID"-Schnittstelle der Tastatur
+/// (Usage Page 0xFF60, Usage 0x61).
+/// </summary>
+public static class ViaProtocol
+{
+    public const ushort RawHidUsagePage = 0xFF60;
+    public const ushort RawHidUsage = 0x61;
+    public const int PacketSize = 32;
+
+    // Befehle
+    public const byte GetProtocolVersion = 0x01;
+    public const byte CustomSetValue = 0x07;   // ab Protokoll 10; vorher "lighting_set_value"
+    public const byte CustomGetValue = 0x08;   // ab Protokoll 10; vorher "lighting_get_value"
+    public const byte CustomSave = 0x09;       // ab Protokoll 10; vorher "lighting_save"
+    public const byte Unhandled = 0xFF;
+
+    /// <summary>Ab dieser Protokollversion werden Kanäle (channel) verwendet.</summary>
+    public const ushort FirstChannelProtocol = 10;
+
+    // Werte innerhalb eines Beleuchtungskanals (ab Protokoll 10)
+    public const byte ValueBrightness = 1;
+    public const byte ValueEffect = 2;
+    public const byte ValueEffectSpeed = 3;
+    public const byte ValueColor = 4;
+
+    // Werte im alten Protokoll (vor Version 10, ohne Kanal)
+    public const byte LegacyBrightness = 0x80;
+    public const byte LegacyEffect = 0x81;
+    public const byte LegacyEffectSpeed = 0x82;
+    public const byte LegacyColor = 0x83;
+
+    public static byte[] Packet(params byte[] bytes)
+    {
+        if (bytes.Length > PacketSize)
+        {
+            throw new ArgumentException("Ein VIA-Paket ist höchstens 32 Byte lang.", nameof(bytes));
+        }
+
+        var packet = new byte[PacketSize];
+        bytes.CopyTo(packet, 0);
+        return packet;
+    }
+
+    public static bool IsUnhandled(byte[] response) => response.Length == 0 || response[0] == Unhandled;
+
+    public static ushort ParseProtocolVersion(byte[] response) =>
+        response.Length >= 3 && response[0] == GetProtocolVersion
+            ? (ushort)(response[1] << 8 | response[2])
+            : (ushort)0;
+}
+
+/// <summary>Beleuchtungsart, die eine VIA-Firmware anbietet.</summary>
+public enum ViaLightingChannel : byte
+{
+    None = 0,
+    /// <summary>Einfarbige Hintergrundbeleuchtung (nur Helligkeit).</summary>
+    Backlight = 1,
+    /// <summary>RGB-Leiste/Unterbodenbeleuchtung (rgblight).</summary>
+    RgbLight = 2,
+    /// <summary>RGB pro Taste, Effekte laufen in der Tastatur (rgb_matrix) – typisch für Keychron.</summary>
+    RgbMatrix = 3,
+}
+
+/// <summary>Kommunikationsweg zur Tastatur: sendet ein 32-Byte-Paket und liefert die 32-Byte-Antwort.</summary>
+public interface IViaTransport : IAsyncDisposable
+{
+    Task<byte[]> ExchangeAsync(byte[] packet, CancellationToken cancellationToken = default);
+}
+
+public sealed class ViaException(string message) : Exception(message);

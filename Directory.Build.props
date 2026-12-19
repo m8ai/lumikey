@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Company>Lumikey (lokal)</Company>
+    <Product>Lumikey</Product>
+    <NeutralLanguage>de-DE</NeutralLanguage>
+    <!-- Debug-Symbole in die DLL/EXE einbetten, damit beim Veröffentlichen nur eine Datei entsteht. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
+  </PropertyGroup>
+</Project>

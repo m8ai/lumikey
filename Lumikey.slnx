@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lumikey.App/Lumikey.App.csproj" />
+    <Project Path="src/Lumikey.Core/Lumikey.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lumikey.Core.Tests/Lumikey.Core.Tests.csproj" />
+  </Folder>
+</Solution>

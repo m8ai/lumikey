@@ -1,0 +1,98 @@
+# Lumikey
+
+Lokale Windows-11-App (WPF, .NET 11) zum Verwalten deiner Tastaturen und ihrer RGB-Beleuchtung.
+Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziellen Microsoft-Paketen.
+
+## Funktionen
+
+- **Übersicht der Tastaturen**: Zeigt alle angeschlossenen Tastaturen mit Status, Hardware-ID, Steuerungsart und eigenem Anzeigenamen. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
+- **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen.
+- **Farben & Effekte**: Statisch, Atmen, Farbzyklus, Regenbogenwelle, Farbverlauf und Zonen. Dazu Helligkeit, Geschwindigkeit und eigene Farben für einzelne Tasten. Eine Live-Vorschau zeigt das Ergebnis.
+- **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
+
+## Unterstützte Tastaturen
+
+Lumikey steuert die Beleuchtung auf zwei Wegen:
+
+### 1. VIA (QMK-Firmware, z. B. Keychron)
+
+Tastaturen mit VIA-fähiger QMK-Firmware werden direkt über ihre „Raw HID“-Schnittstelle angesprochen. Dazu gehören Keychron Q, V, K Pro und K Max sowie viele andere.
+Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe, Helligkeit und Geschwindigkeit.
+
+- **Nur per USB-Kabel.** Im Bluetooth- oder 2,4-GHz-Funkmodus ist VIA nicht erreichbar.
+- Im Profil-Editor wählst du unter **„Effekt auf VIA-Tastaturen“** entweder *Automatisch* (passend zum Lumikey-Effekt) oder direkt einen der Firmware-Effekte, z. B. Splash, Digitaler Regen oder Reaktiv.
+- Einzeltastenfarben, Farbverlauf und Zonen kennt das VIA-Protokoll nicht. Auf VIA-Tastaturen wird dafür die erste Farbe des Profils einfarbig verwendet.
+- Änderungen gelten sofort, sind aber nur vorübergehend. Mit **„Dauerhaft in Tastatur speichern“** landen sie im Speicher der Tastatur und bleiben auch ohne Lumikey und nach dem Ausstecken erhalten.
+- Die Effektliste entspricht der Standard-Firmware von Keychron. Bei anderen Firmwares kann die Nummerierung abweichen.
+
+### 2. Windows „Dynamische Beleuchtung“
+
+Tastaturen, die unter *Einstellungen › Personalisierung › Dynamische Beleuchtung* erscheinen, werden über die in Windows 11 eingebaute LampArray-API gesteuert. Hier funktionieren alle Lumikey-Effekte, auch Einzeltastenfarben.
+Windows gibt diese Steuerung nur der App im Vordergrund frei. Soll Lumikey die Farben auch im Hintergrund halten, wähle Lumikey dort als Hintergrundsteuerung aus.
+
+Tastaturen ohne beide Möglichkeiten werden aufgelistet, ihre Beleuchtung lässt sich aber nicht ansteuern.
+
+## Starten (Entwicklung)
+
+Voraussetzung ist das .NET 11 SDK (`dotnet --list-sdks`).
+
+```powershell
+dotnet run --project src/Lumikey.App
+```
+
+Tests ausführen:
+
+```powershell
+dotnet test
+```
+
+## Veröffentlichen (eine einzelne EXE)
+
+**Ohne eingebautes .NET** (klein, ca. 27 MB). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
+
+```powershell
+dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o publish/ohne-runtime
+```
+
+**Mit eingebautem .NET** (ca. 68 MB, läuft auch ohne installiertes .NET):
+
+```powershell
+dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained -o publish/mit-runtime
+```
+
+Das Ergebnis ist jeweils eine einzige `Lumikey.exe`. Kopiere sie in einen Ordner, für den du Schreibrechte hast, z. B. `C:\Tools\Lumikey\`.
+
+Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die EXE einmalig in einen Cache-Ordner (`%TEMP%\.net\Lumikey\…`). Das ist nötig, weil WPF sonst nicht aus einer einzelnen Datei startet. Diesen Cache kannst du jederzeit löschen.
+
+## Wo liegen die Daten?
+
+Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.exe`**:
+
+| Datei | Inhalt |
+| --- | --- |
+| `lumikey-profile.json` | Alle RGB-Profile (Effekt, Farben, Zonen, Tastenfarben, VIA-Effekt) |
+| `lumikey-tastaturen.json` | Bekannte Tastaturen, Anzeigenamen, zugewiesene Profile, Ein/Aus, VIA-Fähigkeit |
+| `lumikey-einstellungen.json` | Standardprofil, Bildrate für Animationen |
+
+Mit `dotnet run` liegen die Dateien in `src/Lumikey.App/bin/Debug/net11.0-windows10.0.26100.0/`.
+Die Schaltfläche **Datenordner** in der App öffnet den Ordner direkt. Den Pfad siehst du auch unten rechts im Fenster.
+
+Lege die EXE nicht unter `C:\Program Files` ab, denn dort darf die App ohne Administratorrechte nicht schreiben.
+Ist eine Datei beschädigt, wird sie beim Start als `….defekt-JJJJMMTT-HHMMSS.json` beiseitegelegt und es werden Standardwerte geladen. Es geht dabei nichts verloren.
+
+## Daten sichern und wiederherstellen
+
+1. Lumikey beenden. Änderungen werden automatisch gespeichert, spätestens beim Schließen.
+2. Die drei Dateien `lumikey-*.json` an einen sicheren Ort kopieren, z. B. auf einen USB-Stick oder in einen Sicherungsordner.
+
+Wiederherstellen: Lumikey beenden, die gesicherten Dateien zurück neben die `Lumikey.exe` kopieren und Lumikey neu starten.
+Für einen Umzug auf einen anderen Rechner kopierst du einfach die EXE zusammen mit den drei JSON-Dateien.
+
+## Projektaufbau
+
+```
+src/Lumikey.Core         Modelle, JSON-Speicher, Profilverwaltung, Effekt-Engine, VIA-Protokoll
+                         (net11.0, ohne UI und ohne Hardwarezugriff)
+src/Lumikey.App          WPF-Oberfläche (MVVM), Windows Dynamic Lighting, HID-Zugriff für VIA
+tests/Lumikey.Core.Tests MSTest-Tests für den Core, inkl. simulierter VIA-Tastatur
+```
