@@ -385,4 +385,30 @@ public sealed class ViaTests
         // Expliziter VIA-Effekt: Zonen spielen dann keine Rolle
         Assert.IsNull(ViaStateMapper.Limitation(new RgbProfile { Effect = EffectType.Zones, ZoneColors = zones.ZoneColors, ViaEffect = "cycle_all" }));
     }
+
+    [TestMethod]
+    public void DefaultProfiles_WorkOnAllViaKeyboards()
+    {
+        var profiles = Lumikey.Core.Services.DefaultProfiles.Create();
+        Assert.AreEqual(profiles.Count, profiles.Select(p => p.Name).Distinct().Count(), "Namen eindeutig");
+        foreach (var profile in profiles)
+        {
+            Assert.IsTrue(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(profile), profile.Name);
+        }
+
+        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(
+            new RgbProfile { Effect = EffectType.Zones, ZoneColors = [RgbColor.White, RgbColor.Black] }));
+        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(new RgbProfile { ViaEffect = "splash" }), "nur Keychron");
+        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(new RgbProfile { ViaEffect = "jellybean_raindrops" }), "nicht auf alter Keychron-Firmware");
+    }
+
+    [TestMethod]
+    public void DefaultProfiles_ReplaceKeepsIdsByPosition()
+    {
+        var old = Enumerable.Range(0, 6).Select(_ => new RgbProfile()).ToList();
+        var replaced = Lumikey.Core.Services.DefaultProfiles.ReplaceKeepingIds(old);
+        CollectionAssert.AreEqual(old.Select(p => p.Id).ToList(), replaced.Take(6).Select(p => p.Id).ToList());
+        Assert.AreEqual(10, replaced.Count);
+        Assert.AreEqual(10, replaced.Select(p => p.Id).Distinct().Count());
+    }
 }
