@@ -3,13 +3,14 @@ using System.Windows.Input;
 using Lumikey.App.Infrastructure;
 using Lumikey.Core.Lighting;
 using Lumikey.Core.Models;
+using Lumikey.Core.Via;
 
 namespace Lumikey.App.ViewModels;
 
 public sealed record EffectOption(EffectType Type, string Name, string Description);
 
-/// <summary>Auswahl des VIA-Effekts; Value = null bedeutet automatisch.</summary>
-public sealed record ViaEffectOption(int? Value, string Name);
+/// <summary>Auswahl des VIA-Effekts; Value = null bedeutet automatisch, sonst der QMK-Schlüssel.</summary>
+public sealed record ViaEffectOption(string? Value, string Name);
 
 /// <summary>Bearbeitet ein RGB-Profil. Jede Änderung wird sofort ins Modell geschrieben und gemeldet.</summary>
 public sealed class ProfileViewModel : ObservableObject
@@ -27,8 +28,18 @@ public sealed class ProfileViewModel : ObservableObject
     public static IReadOnlyList<ViaEffectOption> ViaEffectOptions { get; } =
     [
         new(null, "Automatisch (passend zum Effekt oben)"),
-        .. Lumikey.Core.Via.ViaEffects.Keychron.Select((name, index) => new ViaEffectOption(index, $"{index} – {name}")),
+        .. ViaEffects.All.Select(e => new ViaEffectOption(e.Key, e.Name + AvailabilityNote(e.Key))),
     ];
+
+    /// <summary>Welche Tastaturen den Effekt kennen (Keychron-Firmware bzw. QMK-Standard wie Ducky ProjectD).</summary>
+    private static string AvailabilityNote(string key) =>
+        (ViaEffectCatalog.Keychron.NumberOf(key) is not null, ViaEffectCatalog.Qmk.NumberOf(key) is not null) switch
+        {
+            (true, true) => "",
+            (true, false) => " (nur Keychron)",
+            (false, true) => " (nicht Keychron)",
+            _ => " (nur manche QMK-Tastaturen)",
+        };
 
     private readonly Action<ProfileViewModel> _changed;
     private int _revision;
@@ -112,8 +123,7 @@ public sealed class ProfileViewModel : ObservableObject
 
     public ViaEffectOption SelectedViaEffect
     {
-        get => ViaEffectOptions.FirstOrDefault(o => o.Value == Model.ViaEffect)
-               ?? new ViaEffectOption(Model.ViaEffect, $"{Model.ViaEffect} – {Lumikey.Core.Via.ViaEffects.NameOf(Model.ViaEffect ?? 0)}");
+        get => ViaEffectOptions.FirstOrDefault(o => o.Value == Model.ViaEffect) ?? ViaEffectOptions[0];
         set
         {
             if (value is null || value.Value == Model.ViaEffect)
@@ -127,9 +137,10 @@ public sealed class ProfileViewModel : ObservableObject
     }
 
     public string ViaHint => Model.ViaEffect is null
-        ? $"Wird auf VIA-Tastaturen als „{Lumikey.Core.Via.ViaEffects.NameOf(Lumikey.Core.Via.ViaStateMapper.AutomaticEffect(Model.Effect))}“ dargestellt. " +
+        ? $"Wird auf VIA-Tastaturen als „{ViaEffects.NameOf(ViaStateMapper.AutomaticEffect(Model.Effect))}“ dargestellt. " +
           "VIA-Tastaturen berechnen Effekte selbst: Einzeltastenfarben, Farbverlauf und Zonen gibt es dort nicht (es wird die erste Farbe verwendet)."
-        : "Die Tastatur verwendet diesen Firmware-Effekt mit der Farbe, Helligkeit und Geschwindigkeit dieses Profils. Die Vorschau oben zeigt weiterhin den Lumikey-Effekt.";
+        : "Die Tastatur verwendet diesen Firmware-Effekt mit der Farbe, Helligkeit und Geschwindigkeit dieses Profils. " +
+          "Kennt eine Tastatur ihn nicht, wird der automatische Effekt verwendet. Die Vorschau oben zeigt weiterhin den Lumikey-Effekt.";
 
     public bool ShowPrimary => Model.Effect is EffectType.Static or EffectType.Breathing or EffectType.Gradient || Model.ViaEffect is not null;
     public bool ShowSecondary => Model.Effect is EffectType.Breathing or EffectType.Gradient;

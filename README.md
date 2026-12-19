@@ -25,7 +25,7 @@ Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe
 - Im Profil-Editor wählst du unter **„Effekt auf VIA-Tastaturen“** entweder *Automatisch* (passend zum Lumikey-Effekt) oder direkt einen der Firmware-Effekte, z. B. Splash, Digitaler Regen oder Reaktiv.
 - Einzeltastenfarben, Farbverlauf und Zonen kennt das VIA-Protokoll nicht. Auf VIA-Tastaturen wird dafür die erste Farbe des Profils einfarbig verwendet.
 - Änderungen gelten sofort, sind aber nur vorübergehend. Mit **„Dauerhaft in Tastatur speichern“** landen sie im Speicher der Tastatur und bleiben auch ohne Lumikey und nach dem Ausstecken erhalten.
-- Die Effektliste entspricht der Standard-Firmware von Keychron. Bei anderen Firmwares kann die Nummerierung abweichen.
+- Welche Nummer ein Effekt hat, hängt von der Firmware ab. Lumikey erkennt den Hersteller am USB-Gerät: Für Keychron gilt die Keychron-Effektliste, für alle anderen (z. B. Ducky ProjectD) die QMK-Standardliste mit 30 Effekten. Profile speichern den Effekt als Namen, daher sieht dasselbe Profil auf beiden Tastaturen gleich aus. Kennt eine Tastatur den gewählten Effekt nicht, verwendet Lumikey den automatischen.
 - Ältere Firmware mit VIA-Protokoll 10 (z. B. Keychron V3 im Auslieferungszustand) wird ebenfalls unterstützt. Sie kennt meist weniger Effekte (bei der V3: 1–13) und nur vier Geschwindigkeitsstufen. Lumikey rechnet die Geschwindigkeit entsprechend um. Welches Protokoll deine Tastatur spricht, steht in den Details unter „Steuerung“.
 
 ### 2. Windows „Dynamische Beleuchtung“

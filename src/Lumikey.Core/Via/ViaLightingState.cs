@@ -14,8 +14,10 @@ public static class ViaStateMapper
     /// <summary>
     /// Effekt, Farbe, Helligkeit und Geschwindigkeit für die Tastatur.
     /// Einzeltastenfarben kennt VIA nicht; Farbverlauf und Zonen werden einfarbig (erste Farbe) dargestellt.
+    /// Die Effektnummer kommt aus der Effektliste der Tastatur; kennt sie den gewünschten Effekt nicht,
+    /// wird der passende automatische Effekt verwendet (notfalls "Einfarbig").
     /// </summary>
-    public static ViaLightingState FromProfile(RgbProfile profile, bool enabled)
+    public static ViaLightingState FromProfile(RgbProfile profile, bool enabled, ViaEffectCatalog catalog)
     {
         if (!enabled)
         {
@@ -27,23 +29,36 @@ public static class ViaStateMapper
             : profile.PrimaryColor;
         var (hue, saturation, value) = ToHsv(color);
 
-        var effect = Math.Clamp(profile.ViaEffect ?? AutomaticEffect(profile.Effect), 0, 255);
+        var key = EffectKeyFor(profile, catalog);
+        var effect = catalog.NumberOf(key) ?? 1;
 
         // VIA kennt Farbton + Sättigung; der Hellwert der Farbe wird bei einfarbigen Effekten
         // in die Helligkeit eingerechnet (dunkles Blau = Blau mit wenig Helligkeit).
         // Bei Farbzyklen bestimmt die Tastatur die Farbe – dann zählt nur die Helligkeit des Profils.
-        var usesColorValue = effect is ViaEffects.SolidColor or ViaEffects.Breathing;
+        var usesColorValue = key is ViaEffects.SolidColor or ViaEffects.Breathing;
         var brightness = profile.Brightness / 100.0 * (usesColorValue ? value : 1.0);
 
         return new ViaLightingState(
-            Effect: (byte)effect,
+            Effect: (byte)Math.Clamp(effect, 1, 255),
             Speed: MapSpeed(profile.Speed),
             Brightness: (byte)Math.Round(Math.Clamp(brightness, 0, 1) * 255),
             Hue: (byte)Math.Round(hue / 360.0 * 255),
             Saturation: (byte)Math.Round(saturation * 255));
     }
 
-    public static int AutomaticEffect(EffectType effect) => effect switch
+    /// <summary>Gewählter Effekt, falls die Tastatur ihn kennt, sonst der automatische.</summary>
+    public static string EffectKeyFor(RgbProfile profile, ViaEffectCatalog catalog)
+    {
+        if (profile.ViaEffect is { } chosen && catalog.NumberOf(chosen) is not null)
+        {
+            return chosen;
+        }
+
+        var automatic = AutomaticEffect(profile.Effect);
+        return catalog.NumberOf(automatic) is not null ? automatic : ViaEffects.SolidColor;
+    }
+
+    public static string AutomaticEffect(EffectType effect) => effect switch
     {
         EffectType.Breathing => ViaEffects.Breathing,
         EffectType.SpectrumCycle => ViaEffects.CycleAll,

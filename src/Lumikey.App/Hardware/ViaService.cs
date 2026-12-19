@@ -17,6 +17,9 @@ public sealed class ViaService : IAsyncDisposable
 
     public bool IsAttached(string key) => _targets.ContainsKey(key);
 
+    /// <summary>Effektliste der Tastatur (abhängig vom Hersteller), oder null, wenn sie nicht verbunden ist.</summary>
+    public ViaEffectCatalog? CatalogOf(string key) => _targets.TryGetValue(key, out var target) ? target.Catalog : null;
+
     /// <summary>Öffnet die VIA-Schnittstelle und prüft die Firmware. Liefert null, wenn keine Beleuchtung steuerbar ist.</summary>
     public async Task<ViaCapabilities?> AttachAsync(string key, string devicePath)
     {
@@ -41,7 +44,9 @@ public sealed class ViaService : IAsyncDisposable
                 return null;
             }
 
-            var target = new Target(transport, client);
+            var vendor = ViaEffectCatalog.VendorIdFromDevicePath(devicePath);
+            var catalog = vendor is { } vid ? ViaEffectCatalog.ForVendor(vid) : ViaEffectCatalog.Qmk;
+            var target = new Target(transport, client, catalog);
             if (!_targets.TryAdd(key, target))
             {
                 await transport.DisposeAsync();
@@ -71,7 +76,7 @@ public sealed class ViaService : IAsyncDisposable
     {
         if (_targets.TryGetValue(key, out var target))
         {
-            target.Request(ViaStateMapper.FromProfile(profile, enabled), force, msg => Error?.Invoke(msg));
+            target.Request(ViaStateMapper.FromProfile(profile, enabled, target.Catalog), force, msg => Error?.Invoke(msg));
         }
     }
 
@@ -95,8 +100,10 @@ public sealed class ViaService : IAsyncDisposable
         }
     }
 
-    private sealed class Target(HidRawTransport transport, ViaLightingClient client) : IAsyncDisposable
+    private sealed class Target(HidRawTransport transport, ViaLightingClient client, ViaEffectCatalog catalog) : IAsyncDisposable
     {
+        public ViaEffectCatalog Catalog { get; } = catalog;
+
         private readonly object _gate = new();
         private readonly SemaphoreSlim _io = new(1, 1);
         private ViaLightingState? _desired;

@@ -192,7 +192,7 @@
                                               SelectedItem="{Binding SelectedEffect}" />
                                     <TextBlock Text="{Binding SelectedEffect.Description}" Margin="0,4,0,0" FontSize="12" Style="{StaticResource Muted}" />
 
-                                    <TextBlock Text="Effekt auf VIA-Tastaturen (z. B. Keychron)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Effekt auf VIA-Tastaturen (z. B. Keychron, Ducky)" Style="{StaticResource FieldLabel}" />
                                     <ComboBox ItemsSource="{x:Static vm:ProfileViewModel.ViaEffectOptions}" DisplayMemberPath="Name"
                                               SelectedItem="{Binding SelectedViaEffect}" MaxDropDownHeight="360" />
                                     <TextBlock Text="{Binding ViaHint}" Margin="0,4,0,0" FontSize="12" Style="{StaticResource Muted}" />

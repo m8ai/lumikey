@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using Lumikey.Core.Via;
 
 namespace Lumikey.Core.Models;
 
@@ -48,10 +50,13 @@ public sealed class RgbProfile
     public Dictionary<string, RgbColor> KeyColors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Effekt für VIA-Tastaturen (z. B. Keychron), die Effekte selbst berechnen.
-    /// null = automatisch aus <see cref="Effect"/> ableiten; sonst Effektnummer der Firmware (0 = aus).
+    /// Effekt für VIA-Tastaturen (z. B. Keychron, Ducky), die Effekte selbst berechnen.
+    /// null = automatisch aus <see cref="Effect"/> ableiten; sonst der QMK-Schlüssel des Effekts
+    /// (z. B. "breathing"). Die Nummer bestimmt erst die Effektliste der jeweiligen Tastatur.
+    /// Ältere Dateien mit Keychron-Nummern werden beim Laden umgerechnet.
     /// </summary>
-    public int? ViaEffect { get; set; }
+    [JsonConverter(typeof(ViaEffectJsonConverter))]
+    public string? ViaEffect { get; set; }
 
     public RgbProfile Clone() => new()
     {
@@ -89,7 +94,7 @@ public sealed class RgbProfile
         }
 
         KeyColors = keyColors;
-        if (ViaEffect is < 0 or > 255)
+        if (!ViaEffects.IsKnown(ViaEffect))
         {
             ViaEffect = null;
         }
@@ -98,5 +103,37 @@ public sealed class RgbProfile
         {
             Effect = EffectType.Static;
         }
+    }
+}
+
+/// <summary>Liest den VIA-Effekt als Schlüssel oder – aus Lumikey bis 1.0.2 – als Keychron-Effektnummer.</summary>
+internal sealed class ViaEffectJsonConverter : JsonConverter<string?>
+{
+    public override bool HandleNull => true;
+
+    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.TokenType switch
+    {
+        JsonTokenType.Null => null,
+        JsonTokenType.String => reader.GetString(),
+        JsonTokenType.Number when reader.TryGetInt32(out var number) => ViaEffectCatalog.Keychron.KeyOf(number),
+        _ => SkipAndReturnNull(ref reader),
+    };
+
+    public override void Write(Utf8JsonWriter writer, string? value, JsonSerializerOptions options)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+        }
+        else
+        {
+            writer.WriteStringValue(value);
+        }
+    }
+
+    private static string? SkipAndReturnNull(ref Utf8JsonReader reader)
+    {
+        reader.Skip();
+        return null;
     }
 }
