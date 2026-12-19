@@ -27,9 +27,12 @@ public sealed class KeyboardEntry
     public int? ProductId { get; set; }
 
     /// <summary>
-    /// Eigene Anleitung, mit welchen Tasten die Beleuchtung an der Tastatur bedient wird.
-    /// null = mitgelieferte Anleitung für dieses Modell verwenden (falls vorhanden).
+    /// Fest zugeordnete Tastenkürzel-Anleitung (Id). null = automatisch nach USB-Kennung.
     /// </summary>
+    public string? GuideId { get; set; }
+
+    /// <summary>Nur zum Einlesen alter Dateien (v1.0.5): eigener Anleitungstext. Wird beim Laden umgezogen.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LightingGuide { get; set; }
 
     [JsonIgnore]

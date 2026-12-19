@@ -15,6 +15,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly LumikeyStore _store;
     private readonly ProfileService _profiles;
     private readonly KeyboardRegistry _registry;
+    private readonly GuideLibrary _guideLibrary;
     private readonly KeyboardDiscovery _discovery = new();
     private readonly LightingService _lighting;
     private readonly ViaService _via = new();
@@ -30,6 +31,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _renameText = "";
     private string? _renameError;
     private bool _searchCompleted;
+    private int _selectedTabIndex;
 
     public MainViewModel(LumikeyStore store)
     {
@@ -37,6 +39,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _store = store;
         _profiles = new ProfileService(store);
         _registry = new KeyboardRegistry(store);
+        _guideLibrary = new GuideLibrary(store);
         _lighting = new LightingService(store.Settings.FramesPerSecond);
         _lighting.Error += msg => _dispatcher.BeginInvoke(() => StatusMessage = msg);
         _via.Error += msg => _dispatcher.BeginInvoke(() => StatusMessage = msg);
@@ -59,8 +62,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         foreach (var entry in store.Keyboards)
         {
-            Keyboards.Add(new KeyboardViewModel(entry, OnKeyboardChanged));
+            Keyboards.Add(CreateKeyboard(entry));
         }
+
+        Guides = new GuidesViewModel(_guideLibrary, () => Keyboards, OnGuidesChanged);
+        SyncGuideChoices();
 
         MarkDefault();
         SelectedProfile = Profiles.FirstOrDefault();
@@ -161,7 +167,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (SelectedKeyboard is { } keyboard)
         {
-            new GuideWindow(keyboard) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+            Guides.Select(keyboard.Guide?.Id);
+            SelectedTabIndex = 1;
         }
     }
 
@@ -368,8 +375,65 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     // ---------- Tastaturen ----------
 
+    private KeyboardViewModel CreateKeyboard(Lumikey.Core.Models.KeyboardEntry entry) =>
+        new(entry, OnKeyboardChanged) { Guides = _guideLibrary };
+
+    /// <summary>Reiter „Tastenkürzel“.</summary>
+    public GuidesViewModel Guides { get; }
+
+    /// <summary>Auswahl der Anleitung bei einer Tastatur. Id "" = automatisch.</summary>
+    public ObservableCollection<GuideChoice> GuideChoices { get; } = [];
+
+    /// <summary>0 = Beleuchtung, 1 = Tastenkürzel.</summary>
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set => Set(ref _selectedTabIndex, value);
+    }
+
+    private void OnGuidesChanged()
+    {
+        ScheduleSave();
+        SyncGuideChoices();
+        foreach (var keyboard in Keyboards)
+        {
+            keyboard.NotifyGuide();
+        }
+    }
+
+    /// <summary>Gleicht die Auswahlliste ab, ohne sie neu aufzubauen (sonst verlieren gebundene Auswahlfelder ihren Wert).</summary>
+    private void SyncGuideChoices()
+    {
+        var wanted = new List<(string Id, string Name)> { ("", "Automatisch (nach USB-Kennung)") };
+        wanted.AddRange(_guideLibrary.All().Select(g => (g.Id, g.DisplayName)));
+
+        foreach (var stale in GuideChoices.Where(c => wanted.All(w => w.Id != c.Id)).ToList())
+        {
+            GuideChoices.Remove(stale);
+        }
+
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            var existing = GuideChoices.FirstOrDefault(c => c.Id == wanted[i].Id);
+            if (existing is null)
+            {
+                GuideChoices.Insert(Math.Min(i, GuideChoices.Count), new GuideChoice(wanted[i].Id, wanted[i].Name));
+            }
+            else
+            {
+                existing.Name = wanted[i].Name;
+                var index = GuideChoices.IndexOf(existing);
+                if (index != i && i < GuideChoices.Count)
+                {
+                    GuideChoices.Move(index, i);
+                }
+            }
+        }
+    }
+
     private void OnKeyboardChanged(KeyboardViewModel keyboard)
     {
+        Guides?.Reload();
         ApplyLighting(keyboard);
         ScheduleSave();
     }
@@ -384,12 +448,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var vm = Keyboards.FirstOrDefault(k => string.Equals(k.Key, entry.Key, StringComparison.OrdinalIgnoreCase));
             if (vm is null)
             {
-                vm = new KeyboardViewModel(entry, OnKeyboardChanged);
+                vm = CreateKeyboard(entry);
                 Keyboards.Add(vm);
             }
 
             vm.Device = device;
             vm.RefreshEntry();
+            vm.NotifyGuide();
 
             if (device.LampArray is { } lamps)
             {
@@ -406,6 +471,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 AttachVia(vm, viaPath);
             }
         }
+
+        Guides.Reload();
 
         foreach (var vm in Keyboards.Where(k => !connectedKeys.Contains(k.Key)))
         {

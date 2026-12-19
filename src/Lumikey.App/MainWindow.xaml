@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Lumikey.App.Controls"
         xmlns:vm="clr-namespace:Lumikey.App.ViewModels"
+        xmlns:core="clr-namespace:Lumikey.Core.Services;assembly=Lumikey.Core"
         Title="Lumikey – Tastaturbeleuchtung"
         Icon="pack://application:,,,/lumikey.ico"
         Width="1440" Height="900" MinWidth="1100" MinHeight="680"
@@ -35,7 +36,9 @@
             </StackPanel>
         </DockPanel>
 
-        <Grid Grid.Row="1">
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" BorderThickness="0" Padding="0">
+            <TabItem Header="💡 Beleuchtung">
+        <Grid Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="330" />
                 <ColumnDefinition Width="16" />
@@ -46,54 +49,25 @@
 
             <!-- ============ Spalte 1: Tastaturen ============ -->
             <Border Style="{StaticResource Card}">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Tastaturen" Style="{StaticResource SectionTitle}" />
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="2*" MinHeight="90" />
+                        <RowDefinition Height="3*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Tastaturen" Style="{StaticResource SectionTitle}" />
 
-                    <Border DockPanel.Dock="Top" Background="{StaticResource WarningSoftBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,10"
+                    <Border Grid.Row="1" Background="{StaticResource WarningSoftBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,10"
                             Visibility="{Binding NoRgbKeyboard, Converter={StaticResource BoolToVis}}">
                         <TextBlock TextWrapping="Wrap">
-                            Keine Tastatur mit steuerbarer RGB-Beleuchtung gefunden.
-                            Lumikey steuert Tastaturen über „Dynamische Beleuchtung“ von Windows 11
-                            und über VIA (QMK-Firmware, z. B. Keychron). VIA funktioniert nur per USB-Kabel,
-                            nicht über Bluetooth oder Funk.
+                            Keine Tastatur mit steuerbarer RGB-Beleuchtung angeschlossen. Lumikey steuert Tastaturen
+                            über „Dynamische Beleuchtung“ von Windows 11 und über VIA (nur per USB-Kabel).
+                            Für alle anderen findest du die Tastenkürzel im Reiter „Tastenkürzel“.
                         </TextBlock>
                     </Border>
 
-                    <!-- Details der ausgewählten Tastatur -->
-                    <StackPanel DockPanel.Dock="Bottom" DataContext="{Binding SelectedKeyboard}"
-                                Visibility="{Binding DataContext.HasSelectedKeyboard, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
-                        <Separator Margin="0,10" />
-                        <TextBlock Text="Anzeigename" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Text="{Binding Nickname, UpdateSourceTrigger=LostFocus}" ToolTip="Eigener Name für diese Tastatur (leer = Gerätename)" />
-                        <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" FontSize="12">
-                            <Run Text="Gerät:" /> <Run Text="{Binding DeviceName, Mode=OneWay}" /><LineBreak /><Run Text="Hardware:" /> <Run Text="{Binding HardwareId, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LampCountText, Mode=OneWay}" /><LineBreak /><Run Text="Steuerung:" /> <Run Text="{Binding ControlText, Mode=OneWay}" />
-                        </TextBlock>
-
-                        <StackPanel IsEnabled="{Binding SupportsRgb}">
-                            <TextBlock Text="Beleuchtung" Style="{StaticResource FieldLabel}" />
-                            <CheckBox Content="Beleuchtung eingeschaltet" IsChecked="{Binding LightingEnabled}" />
-                            <TextBlock Text="RGB-Profil" Style="{StaticResource FieldLabel}" />
-                            <ComboBox ItemsSource="{Binding DataContext.ProfileChoices, RelativeSource={RelativeSource AncestorType=Window}}"
-                                      DisplayMemberPath="Name" SelectedValuePath="Id"
-                                      SelectedValue="{Binding ProfileChoiceId}" />
-                            <Button Content="Dauerhaft in Tastatur speichern" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                    Command="{Binding DataContext.SaveToKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Visibility="{Binding IsVia, Converter={StaticResource BoolToVis}}"
-                                    ToolTip="Schreibt die aktuelle Beleuchtung in den Speicher der Tastatur, sodass sie auch ohne Lumikey und nach dem Ausstecken erhalten bleibt" />
-                        </StackPanel>
-                        <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap"
-                                   Text="Lumikey kann die Beleuchtung dieser Tastatur nicht steuern. Du bedienst sie mit Tastenkürzeln direkt an der Tastatur."
-                                   Visibility="{Binding SupportsRgb, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
-                        <Button Content="{Binding GuideButtonText}" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                Command="{Binding DataContext.OpenGuideCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ToolTip="Anleitung, mit welchen Tasten du die Beleuchtung an der Tastatur einschaltest, Effekte wechselst und Farben änderst" />
-
-                        <Button Content="Aus Liste entfernen" Margin="0,12,0,0" HorizontalAlignment="Left"
-                                Command="{Binding DataContext.ForgetKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ToolTip="Nur für nicht verbundene Tastaturen: Eintrag und Einstellungen vergessen" />
-                    </StackPanel>
-
-                    <ListBox ItemsSource="{Binding Keyboards}" SelectedItem="{Binding SelectedKeyboard}"
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding SelectedKeyboard}"
                              BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:KeyboardViewModel}">
@@ -115,7 +89,49 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                </DockPanel>
+
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <!-- Details der ausgewählten Tastatur -->
+                    <StackPanel DataContext="{Binding SelectedKeyboard}" Margin="0,0,8,0"
+                                Visibility="{Binding DataContext.HasSelectedKeyboard, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                        <Separator Margin="0,10" />
+                        <TextBlock Text="Anzeigename" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                        <TextBox Text="{Binding Nickname, UpdateSourceTrigger=LostFocus}" ToolTip="Eigener Name für diese Tastatur (leer = Gerätename)" />
+                        <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" FontSize="12">
+                            <Run Text="Gerät:" /> <Run Text="{Binding DeviceName, Mode=OneWay}" /><LineBreak /><Run Text="Hardware:" /> <Run Text="{Binding HardwareId, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LampCountText, Mode=OneWay}" /><LineBreak /><Run Text="Steuerung:" /> <Run Text="{Binding ControlText, Mode=OneWay}" />
+                        </TextBlock>
+
+                        <TextBlock Text="Tastenkürzel-Anleitung" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding DataContext.GuideChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding GuideChoiceId}"
+                                  ToolTip="Welche Anleitung zu dieser Tastatur gehört. „Automatisch“ erkennt bekannte Modelle an der USB-Kennung." />
+                        <TextBlock Text="{Binding GuideSummary}" Margin="0,4,0,0" FontSize="12" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                        <Button Content="{Binding GuideButtonText}" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                Command="{Binding DataContext.OpenGuideCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ToolTip="Anleitung, mit welchen Tasten du die Beleuchtung an der Tastatur einschaltest, Effekte wechselst und Farben änderst" />
+
+                        <StackPanel IsEnabled="{Binding SupportsRgb}">
+                            <TextBlock Text="Beleuchtung" Style="{StaticResource FieldLabel}" />
+                            <CheckBox Content="Beleuchtung eingeschaltet" IsChecked="{Binding LightingEnabled}" />
+                            <TextBlock Text="RGB-Profil" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding DataContext.ProfileChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      DisplayMemberPath="Name" SelectedValuePath="Id"
+                                      SelectedValue="{Binding ProfileChoiceId}" />
+                            <Button Content="Dauerhaft in Tastatur speichern" Margin="0,10,0,0" HorizontalAlignment="Left"
+                                    Command="{Binding DataContext.SaveToKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Visibility="{Binding IsVia, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Schreibt die aktuelle Beleuchtung in den Speicher der Tastatur, sodass sie auch ohne Lumikey und nach dem Ausstecken erhalten bleibt" />
+                        </StackPanel>
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Text="Lumikey kann die Beleuchtung dieser Tastatur nicht steuern. Du bedienst sie mit Tastenkürzeln direkt an der Tastatur."
+                                   Visibility="{Binding SupportsRgb, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                        <Button Content="Aus Liste entfernen" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                Command="{Binding DataContext.ForgetKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                ToolTip="Nur für nicht verbundene Tastaturen: Eintrag und Einstellungen vergessen" />
+                    </StackPanel>
+
+                    </ScrollViewer>
+                </Grid>
             </Border>
 
             <!-- ============ Spalte 2: Profile ============ -->
@@ -305,6 +321,175 @@
                 </Grid>
             </Border>
         </Grid>
+            </TabItem>
+
+            <TabItem Header="⌨ Tastenkürzel">
+                <Grid Margin="0,10,0,0" DataContext="{Binding Guides}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Bibliothek -->
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Anleitungen" Style="{StaticResource SectionTitle}" />
+                            <TextBox DockPanel.Dock="Top" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"
+                                     ToolTip="Nach Hersteller, Modell, Artikelnummer oder Tastatur suchen" />
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <Button Content="＋ Eigene Anleitung" Command="{Binding NewCommand}" HorizontalAlignment="Stretch"
+                                        ToolTip="Anleitung für ein weiteres Tastaturmodell anlegen, z. B. aus dessen Handbuch" />
+                                <TextBlock Margin="0,8,0,0" FontSize="12" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                           Text="● = einer deiner Tastaturen zugeordnet" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding View}" SelectedItem="{Binding Selected}" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="4,10,0,2" />
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ListBox.GroupStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GuideItemViewModel}">
+                                        <StackPanel Margin="2,3">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Model}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                                                <TextBlock Text=" ●" Foreground="#3D7BFF" Visibility="{Binding IsInUse, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding UsedBy}" FontSize="12" Foreground="#3D7BFF" TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding IsInUse, Converter={StaticResource BoolToVis}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Anleitung -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                            <StackPanel DockPanel.Dock="Top">
+                                <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding PartNumbers}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding UsedByText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Source}" FontSize="12" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsViewing, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="Bearbeiten" Command="{Binding EditCommand}" Margin="0,0,8,0" />
+                                    <Button Content="{Binding ResetLabel}" Command="{Binding ResetCommand}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="Speichern" Command="{Binding SaveCommand}" Margin="0,0,8,0" />
+                                    <Button Content="Abbrechen" Command="{Binding CancelCommand}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Grid Margin="0,14,0,0">
+                                <!-- Anzeige als Karten -->
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsViewing, Converter={StaticResource BoolToVis}}">
+                                    <Grid>
+                                        <TextBlock Text="Diese Anleitung ist noch leer. Klicke auf „Bearbeiten“, um Tastenkürzel einzutragen."
+                                                   Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasSections, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                        <ItemsControl ItemsSource="{Binding Sections}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type core:GuideSection}">
+                                                    <Border Width="470" Margin="0,0,14,14" Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{StaticResource BorderBrush}" VerticalAlignment="Top">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate DataType="{x:Type core:GuideLine}">
+                                                                        <ContentControl Content="{Binding}">
+                                                                            <ContentControl.Style>
+                                                                                <Style TargetType="ContentControl">
+                                                                                    <Setter Property="ContentTemplate">
+                                                                                        <Setter.Value>
+                                                                                            <DataTemplate>
+                                                                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,3" FontSize="12.5"
+                                                                                                           Style="{StaticResource Muted}" />
+                                                                                            </DataTemplate>
+                                                                                        </Setter.Value>
+                                                                                    </Setter>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:GuideLineKind.Shortcut}">
+                                                                                            <Setter Property="ContentTemplate">
+                                                                                                <Setter.Value>
+                                                                                                    <DataTemplate>
+                                                                                                        <Grid Margin="0,3">
+                                                                                                            <Grid.ColumnDefinitions>
+                                                                                                                <ColumnDefinition Width="190" />
+                                                                                                                <ColumnDefinition Width="*" />
+                                                                                                            </Grid.ColumnDefinitions>
+                                                                                                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="5" Padding="7,3"
+                                                                                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,10,0">
+                                                                                                                <TextBlock Text="{Binding Keys}" FontFamily="Cascadia Mono, Consolas" FontSize="12" TextWrapping="Wrap" />
+                                                                                                            </Border>
+                                                                                                            <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                                                        </Grid>
+                                                                                                    </DataTemplate>
+                                                                                                </Setter.Value>
+                                                                                            </Setter>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </ContentControl.Style>
+                                                                        </ContentControl>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </ScrollViewer>
+
+                                <!-- Bearbeiten -->
+                                <DockPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+                                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding CanEditName, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Hersteller" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                            <TextBox Text="{Binding EditManufacturer, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Modell" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                            <TextBox Text="{Binding EditModel, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6">
+                                        Eine Zeile pro Eintrag. <Run FontFamily="Cascadia Mono, Consolas" Text="# Überschrift" /> beginnt eine neue Karte,
+                                        <Run FontFamily="Cascadia Mono, Consolas" Text="Fn + Taste | Was passiert" /> ist ein Tastenkürzel, alles andere ein Hinweis.
+                                    </TextBlock>
+                                    <TextBox Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             VerticalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas" FontSize="13" />
+                                </DockPanel>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
 
         <!-- Statuszeile -->
         <DockPanel Grid.Row="2" Margin="0,10,0,0">

@@ -20,6 +20,20 @@ public sealed class ProfileChoice(Guid id, string name) : ObservableObject
     }
 }
 
+/// <summary>Auswahl im Feld „Tastenkürzel-Anleitung“. Id "" = automatisch.</summary>
+public sealed class GuideChoice(string id, string name) : ObservableObject
+{
+    private string _name = name;
+
+    public string Id { get; } = id;
+
+    public string Name
+    {
+        get => _name;
+        set => Set(ref _name, value);
+    }
+}
+
 public sealed class KeyboardViewModel : ObservableObject
 {
     private readonly Action<KeyboardViewModel> _changed;
@@ -171,49 +185,41 @@ public sealed class KeyboardViewModel : ObservableObject
     public string LampCountText => Device?.SupportsRgb == true ? $"{Device.LampCount} LEDs" : IsVia ? "LEDs: von der Firmware gesteuert" : "–";
     public string HardwareId => Device?.HardwareId ?? "–";
 
-    /// <summary>Mitgelieferte Tastenkürzel-Anleitung für dieses Modell, falls vorhanden.</summary>
-    public BuiltInGuide? BuiltInGuide => LightingGuides.Find(Entry.VendorId, Entry.ProductId);
+    /// <summary>Wird gesetzt, sobald die Anleitungs-Bibliothek bekannt ist.</summary>
+    public GuideLibrary? Guides { get; set; }
 
-    /// <summary>Angezeigter Anleitungstext: eigener Text, sonst die mitgelieferte Anleitung.</summary>
-    public string GuideText => Entry.LightingGuide ?? BuiltInGuide?.Text ?? "";
-
-    public IReadOnlyList<GuideLine> GuideLines => LightingGuides.Parse(GuideText);
-    public bool HasGuide => GuideLines.Count > 0;
-    public bool HasBuiltInGuide => BuiltInGuide is not null;
-    public bool IsGuideCustom => Entry.LightingGuide is not null;
-
-    public string GuideSourceText => (IsGuideCustom, BuiltInGuide) switch
+    /// <summary>Für die Auswahl „Tastenkürzel-Anleitung“: leer = automatisch nach USB-Kennung.</summary>
+    public string GuideChoiceId
     {
-        (true, _) => "Eigene Anleitung",
-        (false, { } b) => $"Mitgeliefert für {b.Model} · Quelle: {b.Source}",
-        _ => "Für dieses Modell ist keine Anleitung hinterlegt. Trage die Tastenkürzel aus dem Handbuch der Tastatur selbst ein.",
-    };
-
-    /// <summary>Kurzer Hinweis in der Tastatur-Übersicht.</summary>
-    public string GuideButtonText => HasGuide ? "⌨ Tastenkürzel für die Beleuchtung" : "⌨ Tastenkürzel-Anleitung anlegen";
-
-    /// <summary>Speichert einen eigenen Anleitungstext. Leer oder gleich der mitgelieferten Anleitung = mitgelieferte verwenden.</summary>
-    public void SaveGuide(string? text)
-    {
-        var normalized = (text ?? "").Replace("\r\n", "\n").Trim();
-        string? value = normalized.Length == 0 || normalized == BuiltInGuide?.Text.Trim() ? null : normalized;
-        if (Entry.LightingGuide != value)
+        get => Entry.GuideId ?? "";
+        set
         {
-            Entry.LightingGuide = value;
-            NotifyGuide();
-            _changed(this);
+            var id = string.IsNullOrWhiteSpace(value) ? null : value;
+            if (Entry.GuideId != id)
+            {
+                Entry.GuideId = id;
+                NotifyGuide();
+                _changed(this);
+            }
         }
     }
 
-    private void NotifyGuide()
+    public GuideInfo? Guide => Guides?.ForKeyboard(Entry);
+
+    public string GuideSummary => (Guide, Entry.GuideId) switch
     {
-        OnPropertyChanged(nameof(BuiltInGuide));
-        OnPropertyChanged(nameof(GuideText));
-        OnPropertyChanged(nameof(GuideLines));
-        OnPropertyChanged(nameof(HasGuide));
-        OnPropertyChanged(nameof(HasBuiltInGuide));
-        OnPropertyChanged(nameof(IsGuideCustom));
-        OnPropertyChanged(nameof(GuideSourceText));
+        (null, _) => "Keine Anleitung zugeordnet",
+        ({ } g, null) => $"{g.DisplayName} (automatisch erkannt)",
+        ({ } g, _) => g.DisplayName,
+    };
+
+    public string GuideButtonText => Guide is null ? "⌨ Tastenkürzel-Anleitungen" : "⌨ Tastenkürzel anzeigen";
+
+    public void NotifyGuide()
+    {
+        OnPropertyChanged(nameof(GuideChoiceId));
+        OnPropertyChanged(nameof(Guide));
+        OnPropertyChanged(nameof(GuideSummary));
         OnPropertyChanged(nameof(GuideButtonText));
     }
 
