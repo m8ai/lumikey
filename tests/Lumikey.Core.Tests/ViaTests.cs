@@ -77,6 +77,26 @@ public sealed class ViaTests
     }
 
     [TestMethod]
+    public void IsResponseTo_IgnoresAnswersToOtherCommands()
+    {
+        var set = ViaProtocol.Packet(0x07, 0x03, 0x02, 0x01);
+        Assert.IsTrue(ViaProtocol.IsResponseTo(set, ViaProtocol.Packet(0x07, 0x03, 0x02, 0x01)));
+        Assert.IsTrue(ViaProtocol.IsResponseTo(set, ViaProtocol.Packet(0xFF, 0x03, 0x02, 0x01)), "abgelehnt");
+        Assert.IsFalse(ViaProtocol.IsResponseTo(set, ViaProtocol.Packet(0xFF, 0x01, 0x01)), "fremder, abgelehnter Lesebefehl");
+        Assert.IsFalse(ViaProtocol.IsResponseTo(set, ViaProtocol.Packet(0x07, 0x03, 0x01, 0x80)), "anderer Setzbefehl");
+
+        var get = ViaProtocol.Packet(0x08, 0x03, 0x01);
+        Assert.IsTrue(ViaProtocol.IsResponseTo(get, ViaProtocol.Packet(0x08, 0x03, 0x01, 0xC7)));
+        Assert.IsFalse(ViaProtocol.IsResponseTo(get, ViaProtocol.Packet(0x08, 0x03, 0x02, 0x01)));
+
+        var legacyGet = ViaProtocol.Packet(0x08, ViaProtocol.LegacyBrightness);
+        Assert.IsTrue(ViaProtocol.IsResponseTo(legacyGet, ViaProtocol.Packet(0x08, ViaProtocol.LegacyBrightness, 0xFE)));
+
+        Assert.IsTrue(ViaProtocol.IsResponseTo(ViaProtocol.Packet(0x01), ViaProtocol.Packet(0x01, 0x00, 0x0C)));
+        Assert.IsFalse(ViaProtocol.IsResponseTo(ViaProtocol.Packet(0x01), ViaProtocol.Packet(0x02, 0x01)));
+    }
+
+    [TestMethod]
     public async Task Probe_PrefersRgbMatrix()
     {
         var keyboard = new FakeViaKeyboard(12, ViaLightingChannel.RgbLight, ViaLightingChannel.RgbMatrix);

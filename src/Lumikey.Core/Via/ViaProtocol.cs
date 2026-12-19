@@ -64,6 +64,42 @@ public static class ViaProtocol
         return packet;
     }
 
+    /// <summary>
+    /// Gehört die Antwort zu diesem Befehl? Windows liefert Antworten an jedes Programm, das die Schnittstelle
+    /// geöffnet hat (z. B. VIA im Browser). Fremde Antworten dürfen nicht als eigene gewertet werden.
+    /// QMK schickt das Paket zurück; bei unbekannten Befehlen ist nur Byte 0 durch 0xFF ersetzt.
+    /// </summary>
+    public static bool IsResponseTo(byte[] packet, byte[] response)
+    {
+        if (packet.Length == 0 || response.Length == 0 || (response[0] != packet[0] && response[0] != Unhandled))
+        {
+            return false;
+        }
+
+        var length = Math.Min(packet.Length, response.Length);
+        switch (packet[0])
+        {
+            case CustomSetValue:
+                // Setzen: das ganze Paket kommt unverändert zurück.
+                for (var i = 1; i < length; i++)
+                {
+                    if (response[i] != packet[i])
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            case CustomGetValue:
+                // Lesen: Kanal und Wert-ID kommen zurück (altes Protokoll: nur die Wert-ID, danach der Wert).
+                return length > 1 && response[1] == packet[1] && (packet[1] >= LegacyBrightness || length < 3 || response[2] == packet[2]);
+            case CustomSave:
+                return length < 2 || response[1] == packet[1];
+            default:
+                return true;
+        }
+    }
+
     public static bool IsUnhandled(byte[] response) => response.Length == 0 || response[0] == Unhandled;
 
     public static ushort ParseProtocolVersion(byte[] response) =>

@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/lumikey-256.png" alt="Lumikey-Logo" width="128" /></p>
+
 # Lumikey
 
 Lokale Windows-11-App (WPF, .NET 11) zum Verwalten deiner Tastaturen und ihrer RGB-Beleuchtung.
@@ -16,7 +18,7 @@ Lumikey steuert die Beleuchtung auf zwei Wegen:
 
 ### 1. VIA (QMK-Firmware, z. B. Keychron)
 
-Tastaturen mit VIA-fähiger QMK-Firmware werden direkt über ihre „Raw HID“-Schnittstelle angesprochen. Dazu gehören Keychron Q, V, K Pro und K Max sowie viele andere.
+Tastaturen mit VIA-fähiger QMK-Firmware werden direkt über ihre „Raw HID“-Schnittstelle angesprochen. Dazu gehören Keychron Q, V, K Pro und K Max, Ducky ProjectD sowie viele andere.
 Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe, Helligkeit und Geschwindigkeit.
 
 - **Nur per USB-Kabel.** Im Bluetooth- oder 2,4-GHz-Funkmodus ist VIA nicht erreichbar.
@@ -101,6 +103,7 @@ Für einen Umzug auf einen anderen Rechner kopierst du einfach die EXE zusammen 
 ## Projektaufbau
 
 ```
+assets/                  Logo (PNG) und Skript make_logo.py, das Logo und App-Icon erzeugt
 src/Lumikey.Core         Modelle, JSON-Speicher, Profilverwaltung, Effekt-Engine, VIA-Protokoll
                          (net11.0, ohne UI und ohne Hardwarezugriff)
 src/Lumikey.App          WPF-Oberfläche (MVVM), Windows Dynamic Lighting, HID-Zugriff für VIA

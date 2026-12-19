@@ -107,8 +107,8 @@ internal sealed partial class HidRawTransport : IViaTransport
                 }
 
                 var response = input[1..read];
-                // Alte, nicht abgeholte Antworten (z. B. von anderen Programmen) überspringen.
-                if (response[0] == packet[0] || response[0] == ViaProtocol.Unhandled)
+                // Antworten auf Befehle anderer Programme (z. B. VIA im Browser) überspringen.
+                if (ViaProtocol.IsResponseTo(packet, response))
                 {
                     return response;
                 }

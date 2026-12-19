@@ -10,6 +10,8 @@
     <AssemblyName>Lumikey</AssemblyName>
     <RootNamespace>Lumikey.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Logo: erzeugt mit assets/make_logo.py -->
+    <ApplicationIcon>lumikey.ico</ApplicationIcon>
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
     <!-- Für den direkten HID-Zugriff (LibraryImport) auf VIA-Tastaturen. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -21,6 +23,11 @@
          ohne eingebaute Runtime: mit Runtime würde die EXE dadurch rund 23 MB größer. -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != '' and '$(SelfContained)' != 'true'">true</PublishReadyToRun>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="lumikey.ico" />
+    <Resource Include="..\..\assets\lumikey-256.png" Link="Assets\lumikey-256.png" />
+  </ItemGroup>
 
   <!-- Nur für die Variante MIT eingebauter Runtime (self-contained). -->
   <PropertyGroup Condition="'$(SelfContained)' == 'true'">
