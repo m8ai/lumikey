@@ -11,6 +11,7 @@ Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziel
 - **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen.
 - **Farben & Effekte**: Statisch, Atmen, Farbzyklus, Regenbogenwelle, Farbverlauf und Zonen. Dazu Helligkeit, Geschwindigkeit und eigene Farben für einzelne Tasten. Eine Live-Vorschau zeigt das Ergebnis.
 - **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
+- **Infobereich (Tray)**: Lumikey läuft als Symbol im Infobereich der Taskleiste weiter, wenn du das Fenster schließt. Die Beleuchtung bleibt dadurch aktiv. Siehe [Im Infobereich weiterlaufen](#im-infobereich-weiterlaufen).
 - **Tastenkürzel** (eigener Reiter): Anleitungen, mit welchen Fn-Tasten du die Beleuchtung direkt an der Tastatur bedienst. Mitgeliefert für sieben Modelle, weitere lassen sich selbst anlegen.
 
 ## Unterstützte Tastaturen
@@ -52,6 +53,16 @@ Mitgeliefert, aus den Handbüchern der Hersteller:
 - Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„Tastenkürzel-Anleitung“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung. Der Knopf **„Tastenkürzel anzeigen“** springt direkt zur Anleitung.
 - **Bearbeiten** ändert eine Anleitung, **＋ Eigene Anleitung** legt eine für ein weiteres Modell an. Eine Zeile pro Eintrag: `# Überschrift` beginnt eine Karte, `Fn + Taste | Was passiert` ist ein Tastenkürzel, alles andere ein Hinweis.
 - Geänderte mitgelieferte Anleitungen lassen sich mit **„Änderungen verwerfen“** zurücksetzen.
+
+## Im Infobereich weiterlaufen
+
+- Das **X** blendet das Fenster nur aus. Lumikey bleibt als Symbol im Infobereich der Taskleiste (unten rechts, ggf. hinter dem Pfeil **^**) und steuert die Beleuchtung weiter.
+- **Klick** auf das Symbol öffnet das Fenster wieder. **Rechtsklick** zeigt ein Menü: Lumikey öffnen, alle Beleuchtungen an oder aus, **Beenden**.
+- Startest du Lumikey ein zweites Mal, holt das nur das laufende Fenster nach vorn.
+- Unten im Fenster schaltest du um:
+  - **„Beim Schließen im Infobereich weiterlaufen“** (Standard: an). Aus = das X beendet Lumikey wie früher.
+  - **„Im Infobereich starten“** (Standard: aus). An = beim Start öffnet sich kein Fenster, nur das Symbol erscheint. Dasselbe erreichst du einmalig mit `Lumikey.exe --tray`.
+- Tipp: Damit das Symbol immer sichtbar ist, ziehe es aus dem Überlaufbereich (**^**) in die Taskleiste, oder schalte es unter *Einstellungen › Personalisierung › Taskleiste › Andere Taskleistensymbole* ein.
 
 ## Starten (Entwicklung)
 
@@ -103,7 +114,7 @@ Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.e
 | `lumikey-profile.json` | Alle RGB-Profile (Effekt, Farben, Zonen, Tastenfarben, VIA-Effekt) |
 | `lumikey-tastaturen.json` | Bekannte Tastaturen, Anzeigenamen, USB-Kennung, zugewiesene Profile und Anleitungen, Ein/Aus, VIA-Fähigkeit |
 | `lumikey-anleitungen.json` | Eigene und geänderte Tastenkürzel-Anleitungen (entsteht beim ersten Speichern) |
-| `lumikey-einstellungen.json` | Standardprofil, Bildrate für Animationen |
+| `lumikey-einstellungen.json` | Standardprofil, Bildrate für Animationen, Verhalten im Infobereich |
 
 Mit `dotnet run` liegen die Dateien in `src/Lumikey.App/bin/Debug/net11.0-windows10.0.26100.0/`.
 Die Schaltfläche **Datenordner** in der App öffnet den Ordner direkt. Den Pfad siehst du auch unten rechts im Fenster.
@@ -113,7 +124,7 @@ Ist eine Datei beschädigt, wird sie beim Start als `….defekt-JJJJMMTT-HHMMSS.
 
 ## Daten sichern und wiederherstellen
 
-1. Lumikey beenden. Änderungen werden automatisch gespeichert, spätestens beim Schließen.
+1. Lumikey beenden (Rechtsklick auf das Symbol im Infobereich › **Beenden**; das X blendet nur aus). Änderungen werden automatisch gespeichert, spätestens beim Beenden.
 2. Alle Dateien `lumikey-*.json` an einen sicheren Ort kopieren, z. B. auf einen USB-Stick oder in einen Sicherungsordner.
 
 Wiederherstellen: Lumikey beenden, die gesicherten Dateien zurück neben die `Lumikey.exe` kopieren und Lumikey neu starten.

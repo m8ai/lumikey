@@ -58,5 +58,14 @@ public sealed class AppSettings
     /// <summary>Bildwiederholrate für animierte Effekte (10 bis 60).</summary>
     public int FramesPerSecond { get; set; } = 30;
 
+    /// <summary>Schließen (X) blendet das Fenster nur aus; Lumikey läuft im Infobereich der Taskleiste weiter.</summary>
+    public bool CloseToTray { get; set; } = true;
+
+    /// <summary>Beim Start direkt im Infobereich bleiben, ohne Fenster.</summary>
+    public bool StartInTray { get; set; }
+
+    /// <summary>Der Hinweis „Lumikey läuft im Infobereich weiter“ wurde schon einmal gezeigt.</summary>
+    public bool TrayHintShown { get; set; }
+
     public void Normalize() => FramesPerSecond = Math.Clamp(FramesPerSecond, 10, 60);
 }

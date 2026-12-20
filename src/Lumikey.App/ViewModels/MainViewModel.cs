@@ -105,6 +105,49 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string DataDirectory => _store.DataDirectory;
 
+    /// <summary>Schließen (X) blendet das Fenster nur aus; Lumikey läuft im Infobereich weiter.</summary>
+    public bool CloseToTray
+    {
+        get => _store.Settings.CloseToTray;
+        set
+        {
+            if (_store.Settings.CloseToTray != value)
+            {
+                _store.Settings.CloseToTray = value;
+                OnPropertyChanged();
+                ScheduleSave();
+            }
+        }
+    }
+
+    /// <summary>Beim Start kein Fenster öffnen, nur das Symbol im Infobereich.</summary>
+    public bool StartInTray
+    {
+        get => _store.Settings.StartInTray;
+        set
+        {
+            if (_store.Settings.StartInTray != value)
+            {
+                _store.Settings.StartInTray = value;
+                OnPropertyChanged();
+                ScheduleSave();
+            }
+        }
+    }
+
+    /// <summary>Wurde der Hinweis „läuft im Infobereich weiter“ schon gezeigt? Setzt ihn beim ersten Abfragen.</summary>
+    public bool ConsumeTrayHint()
+    {
+        if (_store.Settings.TrayHintShown)
+        {
+            return false;
+        }
+
+        _store.Settings.TrayHintShown = true;
+        ScheduleSave();
+        return true;
+    }
+
     public KeyboardViewModel? SelectedKeyboard
     {
         get => _selectedKeyboard;
