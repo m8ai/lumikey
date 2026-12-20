@@ -17,6 +17,7 @@ public partial class App : Application
     private EventWaitHandle? _showSignal;
     private RegisteredWaitHandle? _showWait;
     private bool _exiting;
+    private DispatcherTimer? _trimTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -61,11 +62,32 @@ public partial class App : Application
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal,
             (_, _) => Dispatcher.BeginInvoke(ShowMainWindow), null, Timeout.Infinite, executeOnlyOnce: false);
 
+        ExtractionCleanup.RemoveOutdatedInBackground();
+
         var startHidden = _viewModel.StartInTray || e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         if (!startHidden)
         {
             window.Show();
         }
+        else
+        {
+            ScheduleTrim();
+        }
+    }
+
+    /// <summary>Kurz nach dem Ausblenden Speicher freigeben (erst wenn Start und Beleuchtung durch sind).</summary>
+    private void ScheduleTrim()
+    {
+        _trimTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(3), DispatcherPriority.Background, (_, _) =>
+        {
+            _trimTimer!.Stop();
+            if (MainWindow is { IsVisible: false })
+            {
+                MemoryTrimmer.Trim();
+            }
+        }, Dispatcher);
+        _trimTimer.Stop();
+        _trimTimer.Start();
     }
 
     private void CreateTrayIcon()
@@ -129,6 +151,7 @@ public partial class App : Application
                 vm.SaveNow();
             }
 
+            ScheduleTrim();
             return;
         }
 

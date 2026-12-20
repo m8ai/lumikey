@@ -1,5 +1,4 @@
 using Windows.Devices.Enumeration;
-using Windows.Devices.HumanInterfaceDevice;
 using Windows.Devices.Lights;
 
 namespace Lumikey.App.Hardware;
@@ -55,11 +54,11 @@ public sealed class KeyboardDiscovery : IDisposable
     {
         string[] props = [ContainerIdProperty];
 
-        _hidWatcher = DeviceInformation.CreateWatcher(HidDevice.GetDeviceSelector(0x0001, 0x0006), props);
+        _hidWatcher = DeviceInformation.CreateWatcher(HidSelector(0x0001, 0x0006), props);
         _lampWatcher = DeviceInformation.CreateWatcher(LampArray.GetDeviceSelector(), props);
 
         _viaWatcher = DeviceInformation.CreateWatcher(
-            HidDevice.GetDeviceSelector(Lumikey.Core.Via.ViaProtocol.RawHidUsagePage, Lumikey.Core.Via.ViaProtocol.RawHidUsage), props);
+            HidSelector(Lumikey.Core.Via.ViaProtocol.RawHidUsagePage, Lumikey.Core.Via.ViaProtocol.RawHidUsage), props);
 
         Hook(_hidWatcher, _hidDevices);
         Hook(_lampWatcher, _lampDevices);
@@ -83,6 +82,15 @@ public sealed class KeyboardDiscovery : IDisposable
 
         Start();
     }
+
+    /// <summary>
+    /// Gleicher Suchausdruck wie HidDevice.GetDeviceSelector(usagePage, usageId): alle aktiven HID-Schnittstellen
+    /// mit dieser Verwendung. Selbst gebaut, damit die HID-API von Windows nicht eingebunden werden muss.
+    /// </summary>
+    internal static string HidSelector(int usagePage, int usageId) =>
+        "System.Devices.InterfaceClassGuid:=\"{4D1E55B2-F16F-11CF-88CB-001111000030}\" AND " +
+        "System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True AND " +
+        $"System.DeviceInterface.Hid.UsagePage:={usagePage} AND System.DeviceInterface.Hid.UsageId:={usageId}";
 
     private void Hook(DeviceWatcher watcher, Dictionary<string, DeviceInformation> target)
     {

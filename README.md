@@ -80,13 +80,13 @@ dotnet test
 
 ## Veröffentlichen (eine einzelne EXE)
 
-**Ohne eingebautes .NET** (klein, ca. 27 MB, vorkompiliert mit ReadyToRun für weniger CPU-Last). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
+**Ohne eingebautes .NET** (klein, ca. 4 MB, vorkompiliert mit ReadyToRun für weniger CPU-Last). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
 
 ```powershell
 dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o publish/ohne-runtime
 ```
 
-**Mit eingebautem .NET** (ca. 68 MB, läuft auch ohne installiertes .NET):
+**Mit eingebautem .NET** (ca. 63 MB, läuft auch ohne installiertes .NET):
 
 ```powershell
 dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained -o publish/mit-runtime
@@ -94,7 +94,13 @@ dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained -o publish
 
 Das Ergebnis ist jeweils eine einzige `Lumikey.exe`. Kopiere sie in einen Ordner, für den du Schreibrechte hast, z. B. `C:\Tools\Lumikey\`.
 
-Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die EXE einmalig in einen Cache-Ordner (`%TEMP%\.net\Lumikey\…`). Das ist nötig, weil WPF sonst nicht aus einer einzelnen Datei startet. Diesen Cache kannst du jederzeit löschen.
+Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die EXE einmalig in einen Cache-Ordner (`%TEMP%\.net\Lumikey\…`). Das ist nötig, weil WPF sonst nicht aus einer einzelnen Datei startet. Der Ordner ist rund 140 MB groß; jede neue Version legt einen neuen an. Lumikey löscht beim Start die Ordner älterer Versionen automatisch. Den Cache kannst du auch jederzeit selbst löschen.
+
+### Warum ist die App so groß, wie viel Speicher braucht sie?
+
+- **EXE ohne .NET (ca. 4 MB):** nur Lumikey selbst. Für die Windows-Funktionen (Dynamische Beleuchtung, Geräteerkennung) erzeugt das Microsoft-Paket CsWinRT beim Bauen eine schlanke Anbindung mit genau den genutzten Windows-Typen. Die vollständige Windows-SDK-Bibliothek (26 MB) wird nicht mehr mitgeliefert.
+- **EXE mit .NET (ca. 63 MB):** Fast alles davon ist die .NET-Runtime mit WPF (z. B. PresentationFramework, CoreLib, Grafik). WPF-Anwendungen lassen sich nicht kürzen (kein „Trimming“). Ist die .NET 11 Desktop Runtime installiert, nimm die kleine Variante.
+- **Arbeitsspeicher:** Mit offenem Fenster zeigt der Task-Manager rund 80–100 MB (WPF, Grafiktreiber, Vorschau). Im Infobereich gibt Lumikey wenige Sekunden nach dem Ausblenden fast alles an Windows zurück (gemessen ca. 5 MB).
 
 ### GitHub-Release
 
@@ -116,7 +122,7 @@ Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.e
 | `lumikey-anleitungen.json` | Eigene und geänderte Tastenkürzel-Anleitungen (entsteht beim ersten Speichern) |
 | `lumikey-einstellungen.json` | Standardprofil, Bildrate für Animationen, Verhalten im Infobereich |
 
-Mit `dotnet run` liegen die Dateien in `src/Lumikey.App/bin/Debug/net11.0-windows10.0.26100.0/`.
+Mit `dotnet run` liegen die Dateien in `src/Lumikey.App/bin/Debug/net11.0-windows/`.
 Die Schaltfläche **Datenordner** in der App öffnet den Ordner direkt. Den Pfad siehst du auch unten rechts im Fenster.
 
 Lege die EXE nicht unter `C:\Program Files` ab, denn dort darf die App ohne Administratorrechte nicht schreiben.
@@ -136,6 +142,7 @@ Für einen Umzug auf einen anderen Rechner kopierst du einfach die EXE zusammen 
 assets/                  Logo (PNG) und Skript make_logo.py, das Logo und App-Icon erzeugt
 src/Lumikey.Core         Modelle, JSON-Speicher, Profilverwaltung, Effekt-Engine, VIA-Protokoll
                          (net11.0, ohne UI und ohne Hardwarezugriff)
-src/Lumikey.App          WPF-Oberfläche (MVVM), Windows Dynamic Lighting, HID-Zugriff für VIA
+src/Lumikey.App          WPF-Oberfläche (MVVM), Windows Dynamic Lighting, HID-Zugriff für VIA,
+                         Symbol im Infobereich (Shell/); schlanke Windows-Anbindung per CsWinRT
 tests/Lumikey.Core.Tests MSTest-Tests für den Core, inkl. simulierter VIA-Tastatur
 ```
