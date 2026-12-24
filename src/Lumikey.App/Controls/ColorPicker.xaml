@@ -18,7 +18,7 @@
                 CornerRadius="6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" />
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4">
-            <TextBlock Text="Hex" VerticalAlignment="Center" Width="22" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock Text="Hex" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource MutedBrush}" />
             <TextBox x:Name="HexBox" Width="90" LostFocus="HexBox_LostFocus" KeyDown="HexBox_KeyDown"
                      ToolTip="Farbe als #RRGGBB, z. B. #FF8800" />
         </StackPanel>

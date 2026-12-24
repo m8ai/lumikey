@@ -175,7 +175,7 @@ public sealed class KeyboardViewModel : ObservableObject
 
     public string StatusText => (IsConnected, CanControlLighting) switch
     {
-        (false, _) => $"Nicht verbunden (zuletzt gesehen {Entry.LastSeen:dd.MM.yyyy HH:mm})",
+        (false, _) => $"Nicht verbunden · zuletzt {Entry.LastSeen:dd.MM.yyyy HH:mm}",
         (true, false) => "Verbunden · keine steuerbare RGB-Beleuchtung",
         (true, true) when !ControlAvailable => "Verbunden · Windows gibt die Lichtsteuerung gerade nicht frei",
         (true, true) when !LightingEnabled => "Verbunden · Beleuchtung aus",

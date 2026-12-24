@@ -6,7 +6,7 @@
         xmlns:core="clr-namespace:Lumikey.Core.Services;assembly=Lumikey.Core"
         Title="Lumikey – Tastaturbeleuchtung"
         Icon="pack://application:,,,/lumikey.ico"
-        Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+        Width="1600" Height="1180" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Language="de-DE">
     <Grid Margin="16">
@@ -53,8 +53,8 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="2*" MinHeight="90" />
-                        <RowDefinition Height="3*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Text="Tastaturen" Style="{StaticResource SectionTitle}" />
 
@@ -68,10 +68,16 @@
                     </Border>
 
                     <ListBox Grid.Row="2" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding SelectedKeyboard}"
-                             BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                             BorderThickness="0" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <Setter Property="Padding" Value="10,4" />
+                                <Setter Property="Margin" Value="0,1" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:KeyboardViewModel}">
-                                <StackPanel Margin="2,4">
+                                <StackPanel Margin="2,1">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="⌨" Margin="0,0,6,0" />
                                         <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="200" />
@@ -189,7 +195,7 @@
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding SelectedProfile}"
                                   Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
-                        <StackPanel Margin="0,0,10,0">
+                        <StackPanel Margin="0,0,24,0">
                             <TextBlock Style="{StaticResource SectionTitle}">
                                 <Run Text="Farben &amp; Effekte:" /> <Run Text="{Binding Name, Mode=OneWay}" />
                             </TextBlock>
