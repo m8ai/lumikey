@@ -9,6 +9,13 @@
         Width="1600" Height="1180" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Language="de-DE">
+    <Window.Resources>
+        <!-- Kompakte Einträge für Tastaturen und RGB-Profile -->
+        <Style x:Key="CompactListItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+    </Window.Resources>
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -68,13 +75,7 @@
                     </Border>
 
                     <ListBox Grid.Row="2" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding SelectedKeyboard}"
-                             BorderThickness="0" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                <Setter Property="Padding" Value="10,4" />
-                                <Setter Property="Margin" Value="0,1" />
-                            </Style>
-                        </ListBox.ItemContainerStyle>
+                             BorderThickness="0" MaxHeight="300" ItemContainerStyle="{StaticResource CompactListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:KeyboardViewModel}">
                                 <StackPanel Margin="2,1">
@@ -174,10 +175,11 @@
                         <Button Content="Auf ausgewählte Tastatur anwenden" Command="{Binding ApplyToKeyboardCommand}" />
                     </StackPanel>
 
-                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0">
+                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
+                             ItemContainerStyle="{StaticResource CompactListItem}">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
-                                <StackPanel Margin="2,4">
+                                <StackPanel Margin="2,1">
                                     <TextBlock Text="{Binding ListLabel}" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding EffectName}" FontSize="12" Style="{StaticResource Muted}" />
                                 </StackPanel>
