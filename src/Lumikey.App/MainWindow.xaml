@@ -79,7 +79,22 @@
                                 <StackPanel Margin="2,1">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="⌨" Margin="0,0,6,0" />
-                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="235" />
+                                        <Ellipse Width="9" Height="9" Margin="7,2,0,0" VerticalAlignment="Center" ToolTip="Gerade angeschlossen"
+                                                 Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="#3D7BFF" />
+                                                    <Style.Triggers>
+                                                        <!-- Heller Rand, damit der Punkt auf der blauen Auswahl sichtbar bleibt -->
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="Stroke" Value="White" />
+                                                            <Setter Property="StrokeThickness" Value="1.5" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
                                     </StackPanel>
                                     <TextBlock Text="{Binding StatusText}" FontSize="12" Style="{StaticResource Muted}" />
                                 </StackPanel>

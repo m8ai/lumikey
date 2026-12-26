@@ -7,7 +7,7 @@ Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziel
 
 ## Funktionen
 
-- **Übersicht der Tastaturen**: Zeigt alle Tastaturen, die Lumikey steuern kann, mit Status, Hardware-ID und eigenem Anzeigenamen. Andere Geräte (z. B. Funkempfänger) erscheinen nicht. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
+- **Übersicht der Tastaturen**: Zeigt alle Tastaturen, die Lumikey steuern kann, mit Status, Hardware-ID und eigenem Anzeigenamen. Ein blauer Punkt hinter dem Namen markiert angeschlossene Tastaturen. Andere Geräte (z. B. Funkempfänger) erscheinen nicht. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
 - **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen, am schnellsten per Doppelklick auf das Profil.
 - **Farben & Effekte**: Zur Wahl stehen genau die Effekte, die die ausgewählte Tastatur kennt. Dazu Farbe, Helligkeit und Geschwindigkeit. Eine Vorschau zeigt ungefähr, wie es aussieht.
 - **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
