@@ -148,14 +148,4 @@ public sealed class ViaEffectCatalog
     /// <summary>Der gewünschte Effekt, falls die Tastatur ihn kennt, sonst der ähnlichste einfache.</summary>
     public string Resolve(string key) => NumberOf(key) is not null ? key
         : ViaEffects.Get(key).UsesColor ? ViaEffects.SolidColor : ViaEffects.CycleAll;
-
-    /// <summary>Liest die Hersteller-ID aus einem Windows-Gerätepfad ("...VID_3434&amp;PID_...").</summary>
-    public static ushort? VendorIdFromDevicePath(string devicePath)
-    {
-        var index = devicePath.IndexOf("VID_", StringComparison.OrdinalIgnoreCase);
-        return index >= 0 && index + 8 <= devicePath.Length
-            && ushort.TryParse(devicePath.AsSpan(index + 4, 4), System.Globalization.NumberStyles.HexNumber, null, out var vid)
-                ? vid
-                : null;
-    }
 }

@@ -44,9 +44,6 @@ public readonly record struct RgbColor(byte R, byte G, byte B)
         return true;
     }
 
-    public static RgbColor Parse(string text) =>
-        TryParse(text, out var c) ? c : throw new FormatException($"Ungültige Farbe: '{text}'. Erwartet wird #RRGGBB.");
-
     /// <summary>Lineare Mischung: t = 0 ergibt a, t = 1 ergibt b.</summary>
     public static RgbColor Lerp(RgbColor a, RgbColor b, double t)
     {
@@ -107,10 +104,4 @@ public sealed class RgbColorJsonConverter : JsonConverter<RgbColor>
 
     public override void Write(Utf8JsonWriter writer, RgbColor value, JsonSerializerOptions options) =>
         writer.WriteStringValue(value.ToHex());
-
-    public override RgbColor ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        Read(ref reader, typeToConvert, options);
-
-    public override void WriteAsPropertyName(Utf8JsonWriter writer, RgbColor value, JsonSerializerOptions options) =>
-        writer.WritePropertyName(value.ToHex());
 }

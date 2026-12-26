@@ -77,7 +77,7 @@ dotnet test
 
 ## Veröffentlichen (eine einzelne EXE)
 
-**Ohne eingebautes .NET** (klein, ca. 4 MB, vorkompiliert mit ReadyToRun für weniger CPU-Last). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
+**Ohne eingebautes .NET** (klein, ca. 1 MB, vorkompiliert mit ReadyToRun für weniger CPU-Last). Dafür muss auf dem Rechner die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installiert sein:
 
 ```powershell
 dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o publish/ohne-runtime
@@ -95,7 +95,7 @@ Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die E
 
 ### Warum ist die App so groß, wie viel Speicher braucht sie?
 
-- **EXE ohne .NET (ca. 4 MB):** nur Lumikey selbst. Für die Geräteerkennung erzeugt das Microsoft-Paket CsWinRT beim Bauen eine schlanke Anbindung mit genau den genutzten Windows-Typen. Die vollständige Windows-SDK-Bibliothek (26 MB) wird nicht mehr mitgeliefert.
+- **EXE ohne .NET (ca. 1 MB):** nur Lumikey selbst. Windows-Funktionen (Geräteerkennung, HID, Infobereich) ruft Lumikey direkt auf, ohne zusätzliche Bibliothek.
 - **EXE mit .NET (ca. 63 MB):** Fast alles davon ist die .NET-Runtime mit WPF (z. B. PresentationFramework, CoreLib, Grafik). WPF-Anwendungen lassen sich nicht kürzen (kein „Trimming“). Ist die .NET 11 Desktop Runtime installiert, nimm die kleine Variante.
 - **Arbeitsspeicher:** Mit offenem Fenster zeigt der Task-Manager rund 80–100 MB (WPF, Grafiktreiber, Vorschau). Im Infobereich gibt Lumikey wenige Sekunden nach dem Ausblenden fast alles an Windows zurück (gemessen ca. 5 MB).
 
@@ -141,6 +141,6 @@ assets/                  Logo (PNG) und Skript make_logo.py, das Logo und App-Ic
 src/Lumikey.Core         Modelle, JSON-Speicher, Profilverwaltung, Effekt-Vorschau, VIA-Protokoll
                          (net11.0, ohne UI und ohne Hardwarezugriff)
 src/Lumikey.App          WPF-Oberfläche (MVVM), Geräteerkennung, HID-Zugriff für VIA,
-                         Symbol im Infobereich (Shell/); schlanke Windows-Anbindung per CsWinRT
+                         Symbol im Infobereich (Shell/)
 tests/Lumikey.Core.Tests MSTest-Tests für den Core, inkl. simulierter VIA-Tastatur
 ```

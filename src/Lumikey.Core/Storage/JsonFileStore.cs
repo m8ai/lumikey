@@ -42,17 +42,20 @@ public static class JsonFileStore
         }
     }
 
+    /// <summary>Schreibt die Datei nur, wenn sich ihr Inhalt ändert.</summary>
     public static void Save<T>(string path, T value)
     {
+        var json = JsonSerializer.SerializeToUtf8Bytes(value, Options);
+        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(json))
+        {
+            return;
+        }
+
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
         Directory.CreateDirectory(directory);
 
         var temp = path + ".tmp";
-        using (var stream = File.Create(temp))
-        {
-            JsonSerializer.Serialize(stream, value, Options);
-        }
-
+        File.WriteAllBytes(temp, json);
         File.Move(temp, path, overwrite: true);
     }
 

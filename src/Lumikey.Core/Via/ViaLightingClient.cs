@@ -4,9 +4,6 @@ namespace Lumikey.Core.Via;
 /// <param name="UsesChannels">true: Befehle mit Kanal (Protokoll 11+); false: alte Wert-IDs 0x80–0x83.</param>
 public sealed record ViaCapabilities(ushort ProtocolVersion, ViaLightingChannel Channel, bool UsesChannels)
 {
-
-    public bool SupportsColor => Channel is ViaLightingChannel.RgbMatrix or ViaLightingChannel.RgbLight;
-
     public string Description => Channel switch
     {
         ViaLightingChannel.RgbMatrix => $"VIA (Protokoll {ProtocolVersion}) · RGB pro Taste",
@@ -67,6 +64,9 @@ public sealed class ViaLightingClient(IViaTransport transport)
         {
             return;
         }
+
+        // Bricht die Übertragung unterwegs ab, ist der Stand der Tastatur unbekannt: Der nächste Versuch sendet dann alles.
+        _lastSent = null;
 
         if (caps.Channel == ViaLightingChannel.Backlight)
         {

@@ -34,10 +34,11 @@ public sealed class KeyboardPreview : FrameworkElement
     private readonly SolidColorBrush?[] _fills = new SolidColorBrush?[Layout.Keys.Count];
     private readonly RgbColor[] _fillColors = new RgbColor[Layout.Keys.Count];
 
-    // Beschriftungen ändern sich nur mit Größe, DPI oder Hell/Dunkel der Taste – sie werden zwischengespeichert.
-    private readonly FormattedText?[] _darkLabels = new FormattedText?[Layout.Keys.Count];
-    private readonly FormattedText?[] _lightLabels = new FormattedText?[Layout.Keys.Count];
-    private double _labelUnit;
+    // Beschriftungen ändern sich nur mit Größe, DPI oder Hell/Dunkel der Taste. Sie werden fertig gezeichnet aufgehoben,
+    // denn Text in jedem Bild neu zu setzen war der mit Abstand teuerste Teil der Vorschau.
+    private readonly Drawing?[] _darkLabels = new Drawing?[Layout.Keys.Count];
+    private readonly Drawing?[] _lightLabels = new Drawing?[Layout.Keys.Count];
+    private Size _labelSize;
     private double _labelDpi;
 
     private TimeSpan _lastFrame;
@@ -151,11 +152,11 @@ public sealed class KeyboardPreview : FrameworkElement
         var profile = Profile;
         var time = _clock.Elapsed.TotalSeconds;
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        if (unit != _labelUnit || dpi != _labelDpi)
+        if (RenderSize != _labelSize || dpi != _labelDpi)
         {
             Array.Clear(_darkLabels);
             Array.Clear(_lightLabels);
-            _labelUnit = unit;
+            _labelSize = RenderSize;
             _labelDpi = dpi;
         }
 
@@ -177,8 +178,7 @@ public sealed class KeyboardPreview : FrameworkElement
 
             var dark = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 140;
             var labels = dark ? _darkLabels : _lightLabels;
-            var text = labels[i] ??= CreateLabel(key.Label, unit, rect.Width, dark ? Brushes.Black : Brushes.White, dpi);
-            dc.DrawText(text, new Point(rect.Left + 2, rect.Top + (rect.Height - text.Height) / 2));
+            dc.DrawDrawing(labels[i] ??= CreateLabel(key.Label, unit, rect, dark ? Brushes.Black : Brushes.White, dpi));
         }
     }
 
@@ -197,14 +197,23 @@ public sealed class KeyboardPreview : FrameworkElement
         return brush;
     }
 
-    private static FormattedText CreateLabel(string label, double unit, double keyWidth, Brush brush, double dpi) =>
-        new(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, LabelFace, Math.Max(6, unit * 0.26), brush, dpi)
+    private static Drawing CreateLabel(string label, double unit, Rect key, Brush brush, double dpi)
+    {
+        var text = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, LabelFace, Math.Max(6, unit * 0.26), brush, dpi)
         {
-            MaxTextWidth = Math.Max(1, keyWidth - 4),
+            MaxTextWidth = Math.Max(1, key.Width - 4),
             MaxLineCount = 1,
             Trimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center,
         };
+        var drawing = new DrawingGroup();
+        using (var dc = drawing.Open())
+        {
+            dc.DrawText(text, new Point(key.Left + 2, key.Top + (key.Height - text.Height) / 2));
+        }
+
+        return Freeze(drawing);
+    }
 
     private static T Freeze<T>(T freezable) where T : Freezable
     {

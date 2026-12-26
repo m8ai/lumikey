@@ -5,7 +5,7 @@ using System.Windows.Interop;
 namespace Lumikey.App.Shell;
 
 /// <summary>Ein Menüpunkt des Tray-Menüs. <c>null</c> als Text = Trennlinie.</summary>
-public sealed record TrayMenuItem(string? Text, Action? Execute = null, bool IsDefault = false, bool IsChecked = false)
+public sealed record TrayMenuItem(string? Text, Action? Execute = null, bool IsDefault = false)
 {
     public static TrayMenuItem Separator { get; } = new((string?)null);
 }
@@ -22,7 +22,7 @@ public sealed unsafe partial class TrayIcon : IDisposable
     private const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2;
     private const uint NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
     private const uint NIIF_USER = 0x4, NIIF_LARGE_ICON = 0x20;
-    private const uint MF_STRING = 0x0, MF_SEPARATOR = 0x800, MF_CHECKED = 0x8;
+    private const uint MF_STRING = 0x0, MF_SEPARATOR = 0x800;
     private const uint TPM_RIGHTBUTTON = 0x2, TPM_RETURNCMD = 0x100, TPM_NONOTIFY = 0x80;
 
     private readonly HwndSource _window;
@@ -35,7 +35,7 @@ public sealed unsafe partial class TrayIcon : IDisposable
     /// <summary>Linksklick auf das Symbol.</summary>
     public event EventHandler? Activated;
 
-    /// <summary>Liefert die Menüpunkte jedes Mal neu (damit Häkchen aktuell sind).</summary>
+    /// <summary>Liefert die Menüpunkte jedes Mal neu.</summary>
     public Func<IReadOnlyList<TrayMenuItem>>? MenuProvider { get; set; }
 
     public TrayIcon(byte[] icoFile, string tooltip)
@@ -127,7 +127,7 @@ public sealed unsafe partial class TrayIcon : IDisposable
                     continue;
                 }
 
-                AppendMenuW(menu, MF_STRING | (item.IsChecked ? MF_CHECKED : 0), (nuint)(i + 1), item.Text);
+                AppendMenuW(menu, MF_STRING, (nuint)(i + 1), item.Text);
                 if (item.IsDefault)
                 {
                     SetMenuDefaultItem(menu, (uint)(i + 1), 0);

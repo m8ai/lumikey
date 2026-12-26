@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Lumikey.Core.Models;
+using Lumikey.Core.Services;
 using Lumikey.Core.Via;
 
 namespace Lumikey.App.Hardware;
@@ -41,7 +42,7 @@ public sealed class ViaService : IAsyncDisposable
                 return null;
             }
 
-            var vendor = ViaEffectCatalog.VendorIdFromDevicePath(devicePath);
+            var vendor = LightingGuides.IdsFromDevicePath(devicePath).VendorId;
             var target = new Target(transport, client, ViaEffectCatalog.For(vendor, caps.ProtocolVersion));
             if (!_targets.TryAdd(key, target))
             {

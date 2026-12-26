@@ -38,6 +38,23 @@ public sealed class StorageTests
     }
 
     [TestMethod]
+    public void Save_WritesOnlyChangedFiles()
+    {
+        var store = new LumikeyStore(_dir);
+        store.Load();
+        store.Save();
+        var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(store.ProfilesPath, old);
+        File.SetLastWriteTimeUtc(store.SettingsPath, old);
+
+        store.Settings.StartInTray = !store.Settings.StartInTray;
+        store.Save();
+
+        Assert.AreEqual(old, File.GetLastWriteTimeUtc(store.ProfilesPath), "unveränderte Datei bleibt unangetastet");
+        Assert.AreNotEqual(old, File.GetLastWriteTimeUtc(store.SettingsPath), "geänderte Datei wird geschrieben");
+    }
+
+    [TestMethod]
     public void SaveAndLoad_RoundTripsEverything()
     {
         var store = new LumikeyStore(_dir);

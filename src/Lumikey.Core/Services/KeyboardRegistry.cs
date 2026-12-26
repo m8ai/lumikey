@@ -6,8 +6,6 @@ namespace Lumikey.Core.Services;
 /// <summary>Merkt sich über VIA steuerbare Tastaturen und die Einstellungen des Benutzers dazu.</summary>
 public sealed class KeyboardRegistry(LumikeyStore store)
 {
-    public IReadOnlyList<KeyboardEntry> Keyboards => store.Keyboards;
-
     public KeyboardEntry? Find(string key) =>
         store.Keyboards.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
 

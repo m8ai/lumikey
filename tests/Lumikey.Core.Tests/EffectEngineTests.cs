@@ -75,7 +75,7 @@ public sealed class EffectEngineTests
     public void Layout_HasUniqueKeysWithinBounds()
     {
         var layout = KeyboardLayout.GermanTkl;
-        Assert.AreEqual(layout.Keys.Count, layout.Keys.Select(k => k.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(layout.Keys.Count, layout.Keys.Select(k => (k.X, k.Y)).Distinct().Count());
         Assert.IsTrue(layout.Keys.Count > 80);
         Assert.IsTrue(layout.ToLampContexts().All(l => l.X is >= 0 and <= 1 && l.Y is >= 0 and <= 1));
     }

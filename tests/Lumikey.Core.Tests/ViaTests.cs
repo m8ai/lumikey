@@ -9,9 +9,18 @@ internal sealed class FakeViaKeyboard(ushort protocol = 12, params ViaLightingCh
     public List<byte[]> Sent { get; } = [];
     public bool Disposed { get; private set; }
 
+    /// <summary>So viele Befehle gehen noch durch, dann bricht die Verbindung einmal ab.</summary>
+    public int? FailAfter { get; set; }
+
     public Task<byte[]> ExchangeAsync(byte[] packet, CancellationToken cancellationToken = default)
     {
         Assert.AreEqual(ViaProtocol.PacketSize, packet.Length, "VIA-Pakete sind immer 32 Byte lang");
+        if (FailAfter-- == 0)
+        {
+            FailAfter = null;
+            throw new ViaException("Verbindung abgebrochen");
+        }
+
         Sent.Add(packet);
 
         var response = (byte[])packet.Clone();
@@ -60,6 +69,24 @@ internal sealed class FakeViaKeyboard(ushort protocol = 12, params ViaLightingCh
 public sealed class ViaTests
 {
     [TestMethod]
+    public async Task Apply_AfterInterruptedTransfer_SendsEverythingAgain()
+    {
+        var keyboard = new FakeViaKeyboard(12, ViaLightingChannel.RgbMatrix);
+        var client = new ViaLightingClient(keyboard);
+        await client.ProbeAsync();
+        var before = new ViaLightingState(Effect: 1, Speed: 128, Brightness: 255, Hue: 10, Saturation: 255);
+        await client.ApplyAsync(before);
+
+        // Farbe kommt noch an, danach bricht die Verbindung ab.
+        keyboard.FailAfter = 1;
+        await Assert.ThrowsExactlyAsync<ViaException>(() => client.ApplyAsync(before with { Hue = 200, Brightness = 50, Effect = 2 }));
+
+        keyboard.Sent.Clear();
+        await client.ApplyAsync(before);
+        Assert.HasCount(4, keyboard.Sent, "Farbe, Helligkeit, Tempo und Effekt müssen neu gesendet werden");
+    }
+
+    [TestMethod]
     public void Packet_IsPaddedTo32Bytes()
     {
         var packet = ViaProtocol.Packet(0x07, 0x03, 0x01, 0x80);
@@ -105,7 +132,6 @@ public sealed class ViaTests
         Assert.IsNotNull(caps);
         Assert.AreEqual((ushort)12, caps.ProtocolVersion);
         Assert.AreEqual(ViaLightingChannel.RgbMatrix, caps.Channel);
-        Assert.IsTrue(caps.SupportsColor);
         StringAssert.Contains(caps.Description, "Protokoll 12");
     }
 
@@ -114,7 +140,7 @@ public sealed class ViaTests
     {
         var backlight = await new ViaLightingClient(new FakeViaKeyboard(12, ViaLightingChannel.Backlight)).ProbeAsync();
         Assert.AreEqual(ViaLightingChannel.Backlight, backlight?.Channel);
-        Assert.IsFalse(backlight!.SupportsColor);
+        Assert.IsNotNull(backlight);
 
         Assert.IsNull(await new ViaLightingClient(new FakeViaKeyboard(12)).ProbeAsync());
         Assert.IsNull(await new ViaLightingClient(new FakeViaKeyboard(0, ViaLightingChannel.RgbMatrix)).ProbeAsync(), "keine VIA-Firmware");
@@ -322,8 +348,6 @@ public sealed class ViaTests
         Assert.AreSame(ViaEffectCatalog.KeychronOld, ViaEffectCatalog.For(0x3434, 10));
         Assert.HasCount(13, ViaEffectCatalog.KeychronOld.Keys);
         Assert.AreEqual("rainbow_beacon", ViaEffectCatalog.KeychronOld.KeyOf(13));
-        Assert.AreEqual((ushort)0x3233, ViaEffectCatalog.VendorIdFromDevicePath(@"\\?\HID#VID_3233&PID_0011&MI_01#8&30c5da4"));
-        Assert.IsNull(ViaEffectCatalog.VendorIdFromDevicePath("kein Pfad"));
     }
 
     [TestMethod]
