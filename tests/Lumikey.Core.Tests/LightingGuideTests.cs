@@ -45,6 +45,7 @@ public sealed class LightingGuideTests
         [
             LightingGuides.CherryK5V2Id, LightingGuides.KeychronV3Id, LightingGuides.DuckyOne2SfId,
             LightingGuides.DuckyOne3MiniId, LightingGuides.DuckyTinker75Id, LightingGuides.Akko5087SId,
+            LightingGuides.MontechMKeyPro75Id,
         ];
         CollectionAssert.AreEquivalent(expected, LightingGuides.BuiltIn.Select(g => g.Id).ToArray());
 
@@ -68,6 +69,7 @@ public sealed class LightingGuideTests
         Assert.AreEqual(LightingGuides.CherryK5V2Id, LightingGuides.Find(0x1C6C, 0xC00C)?.Id);
         Assert.AreEqual(LightingGuides.KeychronV3Id, LightingGuides.Find(0x3434, 0x0333)?.Id);
         Assert.AreEqual(LightingGuides.DuckyTinker75Id, LightingGuides.Find(0x3233, 0x0011)?.Id);
+        Assert.AreEqual(LightingGuides.MontechMKeyPro75Id, LightingGuides.Find(0x362D, 0x1701)?.Id);
         Assert.IsNull(LightingGuides.Find(0x046D, 0xC548));
         Assert.IsNull(LightingGuides.Find(null, null));
     }

@@ -38,6 +38,7 @@ public static partial class LightingGuides
 {
     public const string CherryK5V2Id = "cherry-k5v2";
     public const string KeychronV3Id = "keychron-v3";
+    public const string MontechMKeyPro75Id = "montech-mkey-pro-75";
     public const string DuckyOne2SfId = "ducky-one2-sf";
     public const string DuckyOne3MiniId = "ducky-one3-mini";
     public const string DuckyTinker75Id = "ducky-tinker75";
@@ -110,6 +111,40 @@ public static partial class LightingGuides
                 Fn + N | N-Key-Rollover ein/aus
                 """),
             [(0x3434, 0x0333)]),
+
+        new(MontechMKeyPro75Id, "Montech", "MKey PRO 75", "MK75DB, MK75DY, MK75FB, MK75FY",
+            "Handbuch Montech MKey PRO, abgeglichen mit der in einer MK75DB gespeicherten Tastenbelegung",
+            Normalize("""
+                # Ein/Aus
+                Lumikey steuert diese Tastatur auch direkt über VIA (Reiter „Beleuchtung“, nur per USB-Kabel).
+                Fn + Esc | Gesamte Beleuchtung ein- oder ausschalten
+                Fn + F4 | Licht am Drehknopf ein- oder ausschalten
+
+                # Effekte
+                Fn + F1 | Nächster Effekt (22 Effekte)
+                Drehknopf drücken | Knopf-Modus wechseln: Lautstärke, Zoom, Beleuchtung
+                Drehknopf drehen (Modus Beleuchtung) | Effekt wechseln, wie Fn + F1
+                Den Knopf-Modus zeigt das Licht am Knopf: blau-weiß = Lautstärke, rot-weiß = Zoom, bunt = Beleuchtung.
+
+                # Helligkeit und Tempo
+                Fn + ↑ | Heller
+                Fn + ↓ | Dunkler
+                Fn + F2 | Effekte schneller
+                Fn + F3 | Effekte langsamer
+                Das Handbuch nennt F2 und F3 umgekehrt. Hier steht, was in der Tastatur gespeichert ist.
+
+                # Farbe
+                Fn + → | Farbton weiterdrehen
+                Fn + ← | Farbton zurückdrehen
+                Fn + R | Kräftigere Farben (Sättigung +)
+                Fn + F | Blassere Farben (Sättigung −)
+
+                # Sonstiges
+                Der Schalter hinten wählt zwischen Windows- und Mac-Modus. Im Mac-Modus gelten F1 bis F4 ohne Fn.
+                Fn + Windows | Windows-Taste sperren oder entsperren
+                Fn + Umschalt + Z (3 Sekunden halten) | Werkseinstellungen – setzt die Tastatur zurück
+                """),
+            [(0x362D, 0x1701), (0x362D, 0x1700)]),
 
         new(DuckyOne2SfId, "Ducky", "One 2 SF / Mecha SF", "DKON1967ST, DKME2067ST",
             "Handbücher Ducky One 2 SF und Ducky Mecha SF (gleiche Tastenkürzel)",

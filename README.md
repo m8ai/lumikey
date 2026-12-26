@@ -49,6 +49,7 @@ Mitgeliefert, aus den Handbüchern der Hersteller:
 | Ducky | One 3 Mini | DKON2161ST | – |
 | Ducky | Tinker 75 / Year of the Snake 2025 | DKYOTS2025 | 3233:0011 |
 | Keychron | V3 | – (QMK-Standardbelegung) | 3434:0333 |
+| Montech | MKey PRO 75 | MK75DB, MK75DY, MK75FB, MK75FY | 362D:1701, 362D:1700 |
 
 - Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„Tastenkürzel-Anleitung“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung. Der Knopf **„Tastenkürzel anzeigen“** springt direkt zur Anleitung.
 - **Bearbeiten** ändert eine Anleitung, **＋ Eigene Anleitung** legt eine für ein weiteres Modell an. Eine Zeile pro Eintrag: `# Überschrift` beginnt eine Karte, `Fn + Taste | Was passiert` ist ein Tastenkürzel, alles andere ein Hinweis.
