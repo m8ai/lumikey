@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using Lumikey.App.ViewModels;
 
 namespace Lumikey.App;
 
@@ -61,6 +63,18 @@ public partial class MainWindow : Window
         handled = true;
         _ = DefWindowProcW(window, message, 1, lParam);
         return 1;
+    }
+
+    /// <summary>Doppelklick auf ein Profil wirkt wie „Auf ausgewählte Tastatur anwenden“.</summary>
+    private void ProfileItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left
+            && DataContext is MainViewModel { ApplyToKeyboardCommand: var apply }
+            && apply.CanExecute(null))
+        {
+            apply.Execute(null);
+            e.Handled = true;
+        }
     }
 
     /// <summary>Verkleinert das Fenster auf Bildschirmen, auf die die Wunschgröße nicht passt.</summary>

@@ -175,8 +175,13 @@
                         <Button Content="Auf ausgewählte Tastatur anwenden" Command="{Binding ApplyToKeyboardCommand}" />
                     </StackPanel>
 
-                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0"
-                             ItemContainerStyle="{StaticResource CompactListItem}">
+                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" BorderThickness="0">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource CompactListItem}">
+                                <Setter Property="ToolTip" Value="Doppelklick: auf die ausgewählte Tastatur anwenden" />
+                                <EventSetter Event="MouseDoubleClick" Handler="ProfileItem_MouseDoubleClick" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
                                 <StackPanel Margin="2,1">
