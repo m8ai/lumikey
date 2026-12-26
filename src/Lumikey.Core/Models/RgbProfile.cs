@@ -4,35 +4,31 @@ using Lumikey.Core.Via;
 
 namespace Lumikey.Core.Models;
 
-[JsonConverter(typeof(JsonStringEnumConverter<EffectType>))]
-public enum EffectType
-{
-    /// <summary>Eine feste Farbe für alle Tasten.</summary>
-    Static,
-    /// <summary>Pulsiert zwischen Primär- und Sekundärfarbe.</summary>
-    Breathing,
-    /// <summary>Alle Tasten durchlaufen gemeinsam das Farbspektrum.</summary>
-    SpectrumCycle,
-    /// <summary>Regenbogen läuft von links nach rechts über die Tastatur.</summary>
-    RainbowWave,
-    /// <summary>Fester Verlauf von Primär- (links) zu Sekundärfarbe (rechts).</summary>
-    Gradient,
-    /// <summary>Tastatur in gleich breite Zonen mit eigenen Farben aufgeteilt.</summary>
-    Zones,
-}
-
-/// <summary>Ein RGB-Profil: Effekt, Farben und Einzeltastenfarben.</summary>
+/// <summary>Ein RGB-Profil: ein Firmware-Effekt mit Farbe, Helligkeit und Geschwindigkeit.</summary>
 public sealed class RgbProfile
 {
     public const double MinSpeed = 0.1;
     public const double MaxSpeed = 5.0;
-    public const int MaxZones = 8;
+
+    private string? _effect;
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "Neues Profil";
-    public EffectType Effect { get; set; } = EffectType.Static;
-    public RgbColor PrimaryColor { get; set; } = new(0, 120, 255);
-    public RgbColor SecondaryColor { get; set; } = RgbColor.Black;
+
+    /// <summary>
+    /// Effekt als QMK-Schlüssel (z. B. "breathing"). Die Nummer bestimmt erst die Effektliste der jeweiligen Tastatur.
+    /// Der Name in der Datei stammt aus älteren Versionen und bleibt, damit diese die Datei weiter lesen können.
+    /// </summary>
+    [JsonPropertyName("ViaEffect")]
+    [JsonConverter(typeof(ViaEffectJsonConverter))]
+    public string Effect
+    {
+        get => _effect ?? ViaEffects.SolidColor;
+        set => _effect = value;
+    }
+
+    [JsonPropertyName("PrimaryColor")]
+    public RgbColor Color { get; set; } = new(0, 120, 255);
 
     /// <summary>Geschwindigkeit animierter Effekte (0,1 bis 5; 1 = normal).</summary>
     public double Speed { get; set; } = 1.0;
@@ -40,73 +36,62 @@ public sealed class RgbProfile
     /// <summary>Helligkeit in Prozent (0 bis 100).</summary>
     public int Brightness { get; set; } = 100;
 
-    /// <summary>Farben für den Effekt "Zonen", von links nach rechts.</summary>
-    public List<RgbColor> ZoneColors { get; set; } = [];
+    /// <summary>Nur zum Einlesen alter Dateien (bis v1.0.12): Lumikey-Effekt, z. B. "Breathing". Wird beim Laden umgerechnet.</summary>
+    [JsonPropertyName("Effect")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? LegacyEffect { get; set; }
 
-    /// <summary>
-    /// Feste Farben für einzelne Tasten (überschreiben den Effekt).
-    /// Schlüssel ist der Tastenname, z. B. "W", "Escape" oder "Oem186".
-    /// </summary>
-    public Dictionary<string, RgbColor> KeyColors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Effekt für VIA-Tastaturen (z. B. Keychron, Ducky), die Effekte selbst berechnen.
-    /// null = automatisch aus <see cref="Effect"/> ableiten; sonst der QMK-Schlüssel des Effekts
-    /// (z. B. "breathing"). Die Nummer bestimmt erst die Effektliste der jeweiligen Tastatur.
-    /// Ältere Dateien mit Keychron-Nummern werden beim Laden umgerechnet.
-    /// </summary>
-    [JsonConverter(typeof(ViaEffectJsonConverter))]
-    public string? ViaEffect { get; set; }
+    /// <summary>Nur zum Einlesen alter Dateien (bis v1.0.12): Zonenfarben. Die erste wird zur Farbe des Profils.</summary>
+    [JsonPropertyName("ZoneColors")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RgbColor>? LegacyZoneColors { get; set; }
 
     public RgbProfile Clone() => new()
     {
         Id = Id,
         Name = Name,
         Effect = Effect,
-        PrimaryColor = PrimaryColor,
-        SecondaryColor = SecondaryColor,
+        Color = Color,
         Speed = Speed,
         Brightness = Brightness,
-        ZoneColors = [.. ZoneColors],
-        KeyColors = new Dictionary<string, RgbColor>(KeyColors, StringComparer.OrdinalIgnoreCase),
-        ViaEffect = ViaEffect,
     };
 
-    /// <summary>Bringt Werte aus (evtl. von Hand bearbeiteten) Dateien in gültige Bereiche.</summary>
+    /// <summary>Rechnet alte Dateien um und bringt (evtl. von Hand bearbeitete) Werte in gültige Bereiche.</summary>
     public void Normalize()
     {
+        var legacy = LegacyEffect is { ValueKind: JsonValueKind.String } element ? element.GetString() : null;
+        if (LegacyEffect is not null && !ViaEffects.IsKnown(_effect))
+        {
+            // Bisher stand der Tastatur-Effekt auf „Automatisch“: passend zum Lumikey-Effekt.
+            _effect = legacy switch
+            {
+                "Breathing" => ViaEffects.Breathing,
+                "SpectrumCycle" => ViaEffects.CycleAll,
+                "RainbowWave" => ViaEffects.CycleLeftRight,
+                _ => ViaEffects.SolidColor,
+            };
+        }
+
+        if (legacy == "Zones" && LegacyZoneColors is { Count: > 0 } zones)
+        {
+            Color = zones[0];
+        }
+
+        LegacyEffect = null;
+        LegacyZoneColors = null;
+
+        if (!ViaEffects.IsKnown(_effect))
+        {
+            _effect = ViaEffects.SolidColor;
+        }
+
         Name = string.IsNullOrWhiteSpace(Name) ? "Unbenanntes Profil" : Name.Trim();
         Speed = double.IsFinite(Speed) ? Math.Clamp(Speed, MinSpeed, MaxSpeed) : 1.0;
         Brightness = Math.Clamp(Brightness, 0, 100);
-        ZoneColors ??= [];
-        if (ZoneColors.Count > MaxZones)
-        {
-            ZoneColors.RemoveRange(MaxZones, ZoneColors.Count - MaxZones);
-        }
-
-        var keyColors = new Dictionary<string, RgbColor>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (key, color) in KeyColors ?? [])
-        {
-            if (!string.IsNullOrWhiteSpace(key))
-            {
-                keyColors[key.Trim()] = color;
-            }
-        }
-
-        KeyColors = keyColors;
-        if (!ViaEffects.IsKnown(ViaEffect))
-        {
-            ViaEffect = null;
-        }
-
-        if (!Enum.IsDefined(Effect))
-        {
-            Effect = EffectType.Static;
-        }
     }
 }
 
-/// <summary>Liest den VIA-Effekt als Schlüssel oder – aus Lumikey bis 1.0.2 – als Keychron-Effektnummer.</summary>
+/// <summary>Liest den Effekt als Schlüssel oder – aus Lumikey bis 1.0.2 – als Keychron-Effektnummer.</summary>
 internal sealed class ViaEffectJsonConverter : JsonConverter<string?>
 {
     public override bool HandleNull => true;

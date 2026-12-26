@@ -1,17 +1,17 @@
+using Lumikey.Core.Services;
+using Lumikey.Core.Via;
 using Windows.Devices.Enumeration;
-using Windows.Devices.Lights;
 
 namespace Lumikey.App.Hardware;
 
-/// <summary>Eine aktuell angeschlossene Tastatur.</summary>
+/// <summary>Eine angeschlossene Tastatur mit VIA-Schnittstelle.</summary>
 public sealed class DetectedKeyboard
 {
     public required string Key { get; init; }
     public required string Name { get; init; }
-    public LampArray? LampArray { get; init; }
 
-    /// <summary>Geräteschnittstelle für VIA (Raw HID, Usage Page 0xFF60), falls vorhanden.</summary>
-    public string? ViaDevicePath { get; init; }
+    /// <summary>Geräteschnittstelle für VIA (Raw HID, Usage Page 0xFF60).</summary>
+    public required string ViaDevicePath { get; init; }
 
     /// <summary>USB-Herstellerkennung (VID), falls bekannt.</summary>
     public int? VendorId { get; init; }
@@ -19,32 +19,21 @@ public sealed class DetectedKeyboard
     /// <summary>USB-Produktkennung (PID), falls bekannt.</summary>
     public int? ProductId { get; init; }
 
-    public bool SupportsRgb => LampArray is not null;
-    public int LampCount => LampArray?.LampCount ?? 0;
     public string HardwareId => VendorId is { } v && ProductId is { } p ? $"VID {v:X4} / PID {p:X4}" : "–";
 }
 
 /// <summary>
-/// Findet angeschlossene Tastaturen über die Windows-Geräteverwaltung:
-/// alle HID-Tastaturen und zusätzlich alle Dynamic-Lighting-Geräte (LampArray) vom Typ Tastatur.
-/// Einträge desselben physischen Geräts werden über die Container-ID zusammengefasst.
+/// Findet angeschlossene Tastaturen mit VIA-Schnittstelle über die Windows-Geräteverwaltung.
+/// Schlüssel ist die Container-ID des physischen Geräts. Alle anderen Geräte (z. B. Funkempfänger) bleiben außen vor.
 /// </summary>
 public sealed class KeyboardDiscovery : IDisposable
 {
     private const string ContainerIdProperty = "System.Devices.ContainerId";
 
-    /// <summary>Container-ID, die Windows für fest eingebaute Geräte (z. B. Laptop-Tastatur) verwendet.</summary>
-    private static readonly Guid BuiltInContainer = Guid.Parse("00000000-0000-0000-ffff-ffffffffffff");
-
     private readonly object _gate = new();
-    private readonly Dictionary<string, DeviceInformation> _hidDevices = [];
-    private readonly Dictionary<string, DeviceInformation> _lampDevices = [];
-    private readonly Dictionary<string, DeviceInformation> _viaDevices = [];
-    private readonly Dictionary<string, LampArray?> _lampArrays = [];
+    private readonly Dictionary<string, DeviceInformation> _devices = [];
     private readonly Dictionary<Guid, string> _containerNames = [];
-    private DeviceWatcher? _hidWatcher;
-    private DeviceWatcher? _lampWatcher;
-    private DeviceWatcher? _viaWatcher;
+    private DeviceWatcher? _watcher;
     private CancellationTokenSource? _rebuildDelay;
 
     /// <summary>Wird (auf einem Hintergrund-Thread) ausgelöst, wenn sich die Liste geändert hat.</summary>
@@ -52,21 +41,10 @@ public sealed class KeyboardDiscovery : IDisposable
 
     public void Start()
     {
-        string[] props = [ContainerIdProperty];
-
-        _hidWatcher = DeviceInformation.CreateWatcher(HidSelector(0x0001, 0x0006), props);
-        _lampWatcher = DeviceInformation.CreateWatcher(LampArray.GetDeviceSelector(), props);
-
-        _viaWatcher = DeviceInformation.CreateWatcher(
-            HidSelector(Lumikey.Core.Via.ViaProtocol.RawHidUsagePage, Lumikey.Core.Via.ViaProtocol.RawHidUsage), props);
-
-        Hook(_hidWatcher, _hidDevices);
-        Hook(_lampWatcher, _lampDevices);
-        Hook(_viaWatcher, _viaDevices);
-
-        _hidWatcher.Start();
-        _lampWatcher.Start();
-        _viaWatcher.Start();
+        _watcher = DeviceInformation.CreateWatcher(
+            HidSelector(ViaProtocol.RawHidUsagePage, ViaProtocol.RawHidUsage), [ContainerIdProperty]);
+        Hook(_watcher);
+        _watcher.Start();
     }
 
     /// <summary>Erzwingt eine neue Suche.</summary>
@@ -75,9 +53,7 @@ public sealed class KeyboardDiscovery : IDisposable
         Stop();
         lock (_gate)
         {
-            _hidDevices.Clear();
-            _lampDevices.Clear();
-            _viaDevices.Clear();
+            _devices.Clear();
         }
 
         Start();
@@ -92,13 +68,13 @@ public sealed class KeyboardDiscovery : IDisposable
         "System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True AND " +
         $"System.DeviceInterface.Hid.UsagePage:={usagePage} AND System.DeviceInterface.Hid.UsageId:={usageId}";
 
-    private void Hook(DeviceWatcher watcher, Dictionary<string, DeviceInformation> target)
+    private void Hook(DeviceWatcher watcher)
     {
         watcher.Added += (_, info) =>
         {
             lock (_gate)
             {
-                target[info.Id] = info;
+                _devices[info.Id] = info;
             }
 
             ScheduleRebuild();
@@ -107,7 +83,7 @@ public sealed class KeyboardDiscovery : IDisposable
         {
             lock (_gate)
             {
-                if (target.TryGetValue(update.Id, out var info))
+                if (_devices.TryGetValue(update.Id, out var info))
                 {
                     info.Update(update);
                 }
@@ -119,7 +95,7 @@ public sealed class KeyboardDiscovery : IDisposable
         {
             lock (_gate)
             {
-                target.Remove(update.Id);
+                _devices.Remove(update.Id);
             }
 
             ScheduleRebuild();
@@ -156,81 +132,28 @@ public sealed class KeyboardDiscovery : IDisposable
 
     private async Task<IReadOnlyList<DetectedKeyboard>> BuildAsync()
     {
-        List<DeviceInformation> hid;
-        List<DeviceInformation> lamps;
-        List<DeviceInformation> via;
+        List<DeviceInformation> devices;
         lock (_gate)
         {
-            hid = [.. _hidDevices.Values];
-            lamps = [.. _lampDevices.Values];
-            via = [.. _viaDevices.Values];
+            devices = [.. _devices.Values];
         }
 
-        var result = new Dictionary<string, (string Name, LampArray? Lamps)>(StringComparer.OrdinalIgnoreCase);
-        var viaPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var usbIds = new Dictionary<string, (int? Vid, int? Pid)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var info in hid.Concat(via))
-        {
-            var ids = Lumikey.Core.Services.LightingGuides.IdsFromDevicePath(info.Id);
-            if (ids.VendorId is not null)
-            {
-                usbIds.TryAdd(KeyFor(info, out _), ids);
-            }
-        }
-
-        foreach (var info in via)
-        {
-            viaPaths[KeyFor(info, out _)] = info.Id;
-        }
-
-        foreach (var info in lamps)
-        {
-            var lampArray = await GetLampArrayAsync(info.Id);
-            if (lampArray is null || lampArray.LampArrayKind != LampArrayKind.Keyboard)
-            {
-                continue;
-            }
-
-            var key = KeyFor(info, out var container);
-            var name = await NameForAsync(info, container);
-            result[key] = (name, lampArray);
-            usbIds[key] = (lampArray.HardwareVendorId, lampArray.HardwareProductId);
-        }
-
-        foreach (var info in hid)
+        var result = new Dictionary<string, DetectedKeyboard>(StringComparer.OrdinalIgnoreCase);
+        foreach (var info in devices)
         {
             var key = KeyFor(info, out var container);
-            if (result.ContainsKey(key))
+            var (vendorId, productId) = LightingGuides.IdsFromDevicePath(info.Id);
+            result[key] = new DetectedKeyboard
             {
-                continue;
-            }
-
-            result[key] = (await NameForAsync(info, container), null);
+                Key = key,
+                Name = await NameForAsync(info, container),
+                ViaDevicePath = info.Id,
+                VendorId = vendorId,
+                ProductId = productId,
+            };
         }
 
-        // VIA-Schnittstelle ohne erkannte Tastatur-Schnittstelle (selten) trotzdem aufnehmen.
-        foreach (var info in via)
-        {
-            var key = KeyFor(info, out var container);
-            if (!result.ContainsKey(key))
-            {
-                result[key] = (await NameForAsync(info, container), null);
-            }
-        }
-
-        return result
-            .Select(kv => new DetectedKeyboard
-            {
-                Key = kv.Key,
-                Name = kv.Value.Name,
-                LampArray = kv.Value.Lamps,
-                ViaDevicePath = viaPaths.GetValueOrDefault(kv.Key),
-                VendorId = usbIds.TryGetValue(kv.Key, out var ids) ? ids.Vid : null,
-                ProductId = usbIds.TryGetValue(kv.Key, out var ids2) ? ids2.Pid : null,
-            })
-            .OrderByDescending(k => k.SupportsRgb)
-            .ThenBy(k => k.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        return result.Values.OrderBy(k => k.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     private static string KeyFor(DeviceInformation info, out Guid? container)
@@ -241,11 +164,6 @@ public sealed class KeyboardDiscovery : IDisposable
 
     private async Task<string> NameForAsync(DeviceInformation info, Guid? container)
     {
-        if (container == BuiltInContainer)
-        {
-            return "Integrierte Tastatur";
-        }
-
         if (container is { } c)
         {
             lock (_gate)
@@ -279,48 +197,14 @@ public sealed class KeyboardDiscovery : IDisposable
         return string.IsNullOrWhiteSpace(info.Name) ? "Unbekannte Tastatur" : info.Name;
     }
 
-    private async Task<LampArray?> GetLampArrayAsync(string id)
-    {
-        lock (_gate)
-        {
-            if (_lampArrays.TryGetValue(id, out var cached))
-            {
-                return cached;
-            }
-        }
-
-        LampArray? lampArray = null;
-        try
-        {
-            lampArray = await LampArray.FromIdAsync(id);
-        }
-        catch (Exception)
-        {
-            // Gerät gerade nicht zugreifbar – beim nächsten Durchlauf erneut versuchen.
-            return null;
-        }
-
-        lock (_gate)
-        {
-            _lampArrays[id] = lampArray;
-        }
-
-        return lampArray;
-    }
-
     private void Stop()
     {
-        foreach (var watcher in new[] { _hidWatcher, _lampWatcher, _viaWatcher })
+        if (_watcher is { Status: DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted })
         {
-            if (watcher is { Status: DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted })
-            {
-                watcher.Stop();
-            }
+            _watcher.Stop();
         }
 
-        _hidWatcher = null;
-        _lampWatcher = null;
-        _viaWatcher = null;
+        _watcher = null;
     }
 
     public void Dispose()

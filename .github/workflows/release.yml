@@ -56,7 +56,7 @@ jobs:
           ## Lumikey $env:TAG
 
           Lokale Windows-11-App zum Verwalten von Tastaturen und ihrer RGB-Beleuchtung.
-          Steuert Tastaturen über Windows *Dynamische Beleuchtung* und über **VIA** (QMK, z. B. Keychron).
+          Steuert Tastaturen über **VIA** (QMK), z. B. Montech MKey PRO, Keychron und Ducky ProjectD.
 
           ### Downloads
           | Datei | Voraussetzung |

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Media;
 using Lumikey.Core.Lighting;
 using Lumikey.Core.Models;
@@ -9,7 +8,7 @@ using Lumikey.Core.Models;
 namespace Lumikey.App.Controls;
 
 /// <summary>
-/// Zeichnet eine Tastatur mit den Farben eines Profils. Ein Klick auf eine Taste setzt <see cref="SelectedKey"/>.
+/// Zeichnet eine Tastatur mit den Farben eines Profils.
 /// Animierte Effekte werden mit ~30 Bildern pro Sekunde gezeichnet, solange die Vorschau sichtbar ist;
 /// statische Profile nur, wenn sich etwas ändert (<see cref="Revision"/>).
 /// </summary>
@@ -24,17 +23,11 @@ public sealed class KeyboardPreview : FrameworkElement
         nameof(Revision), typeof(int), typeof(KeyboardPreview),
         new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnContentChanged));
 
-    public static readonly DependencyProperty SelectedKeyProperty = DependencyProperty.Register(
-        nameof(SelectedKey), typeof(string), typeof(KeyboardPreview),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
-
     private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(33);
     private static readonly KeyboardLayout Layout = KeyboardLayout.GermanTkl;
     private static readonly IReadOnlyList<LampContext> Lamps = Layout.ToLampContexts();
     private static readonly Brush CaseBrush = Freeze(new SolidColorBrush(Color.FromRgb(24, 26, 32)));
     private static readonly Pen KeyPen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(60, 64, 76)), 1));
-    private static readonly Pen SelectedPen = Freeze(new Pen(Brushes.White, 2.5));
-    private static readonly Pen OverridePen = Freeze(new Pen(new SolidColorBrush(Color.FromRgb(255, 215, 0)), 1.5));
     private static readonly Typeface LabelFace = new("Segoe UI");
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -74,8 +67,6 @@ public sealed class KeyboardPreview : FrameworkElement
             StopAnimation();
         };
         IsVisibleChanged += (_, _) => UpdateAnimation();
-        Cursor = Cursors.Hand;
-        ToolTip = "Auf eine Taste klicken, um ihr eine eigene Farbe zu geben.";
     }
 
     public RgbProfile? Profile
@@ -88,12 +79,6 @@ public sealed class KeyboardPreview : FrameworkElement
     {
         get => (int)GetValue(RevisionProperty);
         set => SetValue(RevisionProperty, value);
-    }
-
-    public string? SelectedKey
-    {
-        get => (string?)GetValue(SelectedKeyProperty);
-        set => SetValue(SelectedKeyProperty, value);
     }
 
     private void OnWindowStateChanged(object? sender, EventArgs e) => UpdateAnimation();
@@ -176,7 +161,6 @@ public sealed class KeyboardPreview : FrameworkElement
 
         var gap = unit * 0.08;
         var radius = unit * 0.12;
-        var selected = SelectedKey;
 
         for (var i = 0; i < Layout.Keys.Count; i++)
         {
@@ -184,10 +168,7 @@ public sealed class KeyboardPreview : FrameworkElement
             var rect = new Rect(ox + key.X * unit + gap, oy + key.Y * unit + gap, key.Width * unit - 2 * gap, key.Height * unit - 2 * gap);
             var color = profile is null ? RgbColor.Black : EffectEngine.ComputeColor(profile, Lamps[i], time);
 
-            var isSelected = string.Equals(selected, key.Name, StringComparison.OrdinalIgnoreCase);
-            var hasOverride = profile?.KeyColors.ContainsKey(key.Name) == true;
-            var pen = isSelected ? SelectedPen : hasOverride ? OverridePen : KeyPen;
-            dc.DrawRoundedRectangle(FillFor(i, color), pen, rect, radius, radius);
+            dc.DrawRoundedRectangle(FillFor(i, color), KeyPen, rect, radius, radius);
 
             if (key.Label.Length == 0)
             {
@@ -224,21 +205,6 @@ public sealed class KeyboardPreview : FrameworkElement
             Trimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center,
         };
-
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-    {
-        base.OnMouseLeftButtonDown(e);
-        var (unit, ox, oy) = Geometry();
-        var p = e.GetPosition(this);
-        var x = (p.X - ox) / unit;
-        var y = (p.Y - oy) / unit;
-        var hit = Layout.Keys.FirstOrDefault(k => x >= k.X && x <= k.X + k.Width && y >= k.Y && y <= k.Y + k.Height);
-        if (hit is not null)
-        {
-            SelectedKey = hit.Name;
-            e.Handled = true;
-        }
-    }
 
     private static T Freeze<T>(T freezable) where T : Freezable
     {

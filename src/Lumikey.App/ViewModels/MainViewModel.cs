@@ -7,6 +7,7 @@ using Lumikey.App.Hardware;
 using Lumikey.App.Infrastructure;
 using Lumikey.Core.Services;
 using Lumikey.Core.Storage;
+using Lumikey.Core.Via;
 
 namespace Lumikey.App.ViewModels;
 
@@ -17,11 +18,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly KeyboardRegistry _registry;
     private readonly GuideLibrary _guideLibrary;
     private readonly KeyboardDiscovery _discovery = new();
-    private readonly LightingService _lighting;
     private readonly ViaService _via = new();
     private readonly HashSet<string> _viaAttaching = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gerade angeschlossene Geräte mit VIA-Schnittstelle (auch solche, die noch geprüft werden).</summary>
+    private Dictionary<string, DetectedKeyboard> _connected = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _saveTimer;
-    private readonly DispatcherTimer _availabilityTimer;
     private readonly Dispatcher _dispatcher;
 
     private KeyboardViewModel? _selectedKeyboard;
@@ -40,17 +42,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _profiles = new ProfileService(store);
         _registry = new KeyboardRegistry(store);
         _guideLibrary = new GuideLibrary(store);
-        _lighting = new LightingService(store.Settings.FramesPerSecond);
-        _lighting.Error += msg => _dispatcher.BeginInvoke(() => StatusMessage = msg);
         _via.Error += msg => _dispatcher.BeginInvoke(() => StatusMessage = msg);
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _saveTimer.Tick += (_, _) => SaveNow();
-
-        // Windows gibt die Lichtsteuerung nur der App im Vordergrund (oder der gewählten Hintergrund-App).
-        _availabilityTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _availabilityTimer.Tick += (_, _) => UpdateAvailability();
-        _availabilityTimer.Start();
 
         ProfileChoices.Add(new ProfileChoice(Guid.Empty, DefaultChoiceName()));
         foreach (var profile in store.Profiles)
@@ -84,7 +79,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ForgetKeyboardCommand = new RelayCommand(ForgetKeyboard, () => SelectedKeyboard is { IsConnected: false });
         AllOnCommand = new RelayCommand(() => SetAll(true));
         AllOffCommand = new RelayCommand(() => SetAll(false));
-        OpenLightingSettingsCommand = new RelayCommand(OpenLightingSettings);
         OpenDataFolderCommand = new RelayCommand(OpenDataFolder);
         OpenGuideCommand = new RelayCommand(OpenGuide, () => SelectedKeyboard is not null);
         SaveToKeyboardCommand = new RelayCommand(async () => await SaveToKeyboardAsync(), () => SelectedKeyboard is { IsVia: true });
@@ -156,6 +150,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (Set(ref _selectedKeyboard, value))
             {
                 OnPropertyChanged(nameof(HasSelectedKeyboard));
+                UpdateEffectInfo();
                 CommandManager.InvalidateRequerySuggested();
             }
         }
@@ -178,7 +173,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool HasSelectedProfile => SelectedProfile is not null;
 
-    public bool NoRgbKeyboard => _searchCompleted && !Keyboards.Any(k => k.CanControlLighting);
+    public bool NoKeyboardConnected => _searchCompleted && _viaAttaching.Count == 0 && !Keyboards.Any(k => k.IsVia);
 
     public string StatusMessage
     {
@@ -200,7 +195,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand ForgetKeyboardCommand { get; }
     public ICommand AllOnCommand { get; }
     public ICommand AllOffCommand { get; }
-    public ICommand OpenLightingSettingsCommand { get; }
     public ICommand OpenDataFolderCommand { get; }
     public ICommand SaveToKeyboardCommand { get; }
     public ICommand OpenGuideCommand { get; }
@@ -288,6 +282,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var model = _profiles.Create();
         var vm = new ProfileViewModel(model, OnProfileChanged);
         Profiles.Add(vm);
+        UpdateEffectInfo();
         ProfileChoices.Add(new ProfileChoice(model.Id, model.Name));
         SelectedProfile = vm;
         StartRename();
@@ -305,6 +300,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var vm = new ProfileViewModel(copy, OnProfileChanged);
         var index = Profiles.IndexOf(source) + 1;
         Profiles.Insert(index, vm);
+        UpdateEffectInfo();
         ProfileChoices.Insert(index + 1, new ProfileChoice(copy.Id, copy.Name));
         SelectedProfile = vm;
         StatusMessage = $"„{copy.Name}“ angelegt.";
@@ -374,8 +370,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (SelectedProfile is { } profile && SelectedKeyboard is { } keyboard)
         {
             keyboard.ProfileId = profile.Id;
-            StatusMessage = keyboard.IsVia && Lumikey.Core.Via.ViaStateMapper.Limitation(profile.Model) is { } lost
-                ? $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet – über VIA nur einfarbig, nicht darstellbar: {lost}."
+            StatusMessage = keyboard.Catalog.NumberOf(profile.Model.Effect) is null
+                ? $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet – mit dem Effekt „{ViaEffects.NameOf(keyboard.Catalog.Resolve(profile.Model.Effect))}“."
                 : $"„{profile.Name}“ wird jetzt auf „{keyboard.DisplayName}“ verwendet.";
         }
     }
@@ -388,6 +384,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             profile.IsDefault = profile.Id == defaultId;
         }
 
+        UpdateEffectInfo();
         UpdateChoiceNames();
     }
 
@@ -413,7 +410,28 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
         }
 
+        UpdateEffectInfo();
         ScheduleSave();
+    }
+
+    /// <summary>
+    /// Effektauswahl auf die ausgewählte Tastatur abstimmen und bei jedem Profil vermerken,
+    /// welche Tastaturen seinen Effekt nicht kennen.
+    /// </summary>
+    private void UpdateEffectInfo()
+    {
+        foreach (var profile in Profiles)
+        {
+            profile.Catalog = SelectedKeyboard?.Catalog;
+
+            var effect = profile.Model.Effect;
+            var affected = Keyboards
+                .Where(k => k.Catalog.NumberOf(effect) is null
+                    && (k == SelectedKeyboard || _profiles.ResolveFor(k.Entry).Id == profile.Id))
+                .Select(k => $"„{k.DisplayName}“ kennt diesen Effekt nicht und zeigt stattdessen „{ViaEffects.NameOf(k.Catalog.Resolve(effect))}“.")
+                .ToList();
+            profile.EffectWarning = affected.Count == 0 ? null : string.Join(Environment.NewLine, affected);
+        }
     }
 
     // ---------- Tastaturen ----------
@@ -478,57 +496,63 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         Guides?.Reload();
         ApplyLighting(keyboard);
+        UpdateEffectInfo();
         ScheduleSave();
     }
 
     private void OnKeyboardsDetected(IReadOnlyList<DetectedKeyboard> detected)
     {
-        var connectedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var device in detected)
+        _connected = detected.ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var vm in Keyboards)
         {
-            connectedKeys.Add(device.Key);
-            var entry = _registry.Register(device.Key, device.Name, device.SupportsRgb, device.VendorId, device.ProductId);
-            var vm = Keyboards.FirstOrDefault(k => string.Equals(k.Key, entry.Key, StringComparison.OrdinalIgnoreCase));
-            if (vm is null)
+            if (_connected.TryGetValue(vm.Key, out var device))
             {
-                vm = CreateKeyboard(entry);
-                Keyboards.Add(vm);
-            }
-
-            vm.Device = device;
-            vm.RefreshEntry();
-            vm.NotifyGuide();
-
-            if (device.LampArray is { } lamps)
-            {
-                _lighting.Attach(device.Key, lamps);
-                ApplyLighting(vm);
+                ShowConnected(vm, device);
             }
             else
             {
-                _lighting.Detach(device.Key);
+                vm.Device = null;
+                vm.Via = null;
+                _via.Detach(vm.Key);
             }
+        }
 
-            if (device.ViaDevicePath is { } viaPath)
-            {
-                AttachVia(vm, viaPath);
-            }
+        // Neue Tastaturen kommen erst in die Liste, wenn sie auf VIA antworten.
+        foreach (var device in detected)
+        {
+            AttachVia(device);
         }
 
         Guides.Reload();
+        SortKeyboards();
 
-        foreach (var vm in Keyboards.Where(k => !connectedKeys.Contains(k.Key)))
+        // Beim ersten Suchergebnis eine verbundene Tastatur vorauswählen (die Liste ist entsprechend sortiert).
+        if (SelectedKeyboard is null || (!_searchCompleted && !SelectedKeyboard.IsConnected))
         {
-            vm.Device = null;
-            vm.Via = null;
-            _lighting.Detach(vm.Key);
-            _via.Detach(vm.Key);
+            SelectedKeyboard = Keyboards.FirstOrDefault();
         }
 
-        // Verbundene RGB-Tastaturen zuerst
+        _searchCompleted = true;
+        UpdateDetectionStatus();
+        ScheduleSave();
+    }
+
+    private KeyboardViewModel? FindKeyboard(string key) =>
+        Keyboards.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    private void ShowConnected(KeyboardViewModel vm, DetectedKeyboard device)
+    {
+        _registry.Register(device.Key, device.Name, device.VendorId, device.ProductId);
+        vm.Device = device;
+        vm.RefreshEntry();
+    }
+
+    /// <summary>Verbundene Tastaturen zuerst, sonst nach Name.</summary>
+    private void SortKeyboards()
+    {
         var ordered = Keyboards
             .OrderByDescending(k => k.IsConnected)
-            .ThenByDescending(k => k.CanControlLighting)
             .ThenBy(k => k.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         for (var i = 0; i < ordered.Count; i++)
@@ -539,73 +563,83 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Keyboards.Move(current, i);
             }
         }
-
-        // Beim ersten Suchergebnis eine verbundene Tastatur vorauswählen (die Liste ist entsprechend sortiert).
-        if (SelectedKeyboard is null || (!_searchCompleted && !SelectedKeyboard.IsConnected))
-        {
-            SelectedKeyboard = Keyboards.FirstOrDefault();
-        }
-
-        _searchCompleted = true;
-        OnPropertyChanged(nameof(NoRgbKeyboard));
-
-        UpdateDetectionStatus();
-        UpdateAvailability();
-        ScheduleSave();
     }
 
     private void UpdateDetectionStatus()
     {
-        var connected = Keyboards.Count(k => k.IsConnected);
-        var controllable = Keyboards.Count(k => k.CanControlLighting);
-        StatusMessage = connected == 0
-            ? "Keine Tastatur gefunden."
-            : $"{connected} Tastatur(en) angeschlossen, davon {controllable} mit steuerbarer RGB-Beleuchtung.";
-        OnPropertyChanged(nameof(NoRgbKeyboard));
-    }
-
-    /// <summary>Öffnet die VIA-Schnittstelle einer Tastatur im Hintergrund und überträgt danach das Profil.</summary>
-    private async void AttachVia(KeyboardViewModel vm, string devicePath)
-    {
-        if (_via.IsAttached(vm.Key) || !_viaAttaching.Add(vm.Key))
+        OnPropertyChanged(nameof(NoKeyboardConnected));
+        if (_viaAttaching.Count > 0)
         {
             return;
         }
 
+        StatusMessage = Keyboards.Count(k => k.IsVia) switch
+        {
+            0 => "Keine steuerbare Tastatur angeschlossen.",
+            1 => $"„{Keyboards.First(k => k.IsVia).DisplayName}“ ist verbunden.",
+            var count => $"{count} Tastaturen sind verbunden.",
+        };
+    }
+
+    /// <summary>Öffnet die VIA-Schnittstelle einer Tastatur im Hintergrund und überträgt danach das Profil.</summary>
+    private async void AttachVia(DetectedKeyboard device)
+    {
+        if (_via.IsAttached(device.Key) || !_viaAttaching.Add(device.Key))
+        {
+            return;
+        }
+
+        ViaCapabilities? caps;
         try
         {
-            var caps = await _via.AttachAsync(vm.Key, devicePath);
-            if (caps is null || !vm.IsConnected)
-            {
-                return;
-            }
-
-            vm.Via = caps;
-            vm.Entry.SupportsVia = true;
-            vm.RefreshEntry();
-            _via.Apply(vm.Key, _profiles.ResolveFor(vm.Entry), vm.LightingEnabled, force: true);
-            UpdateDetectionStatus();
-            UpdateAvailability();
-            ScheduleSave();
-            CommandManager.InvalidateRequerySuggested();
+            caps = await _via.AttachAsync(device.Key, device.ViaDevicePath);
         }
         finally
         {
-            _viaAttaching.Remove(vm.Key);
+            _viaAttaching.Remove(device.Key);
         }
+
+        if (!_connected.ContainsKey(device.Key))
+        {
+            // Während der Prüfung abgesteckt.
+            _via.Detach(device.Key);
+            UpdateDetectionStatus();
+            return;
+        }
+
+        if (caps is null)
+        {
+            OnPropertyChanged(nameof(NoKeyboardConnected));
+            StatusMessage = $"„{device.Name}“ antwortet nicht oder hat keine über VIA steuerbare Beleuchtung. Kabel neu anstecken und „Aktualisieren“ klicken.";
+            return;
+        }
+
+        var vm = FindKeyboard(device.Key);
+        if (vm is null)
+        {
+            vm = CreateKeyboard(_registry.Register(device.Key, device.Name, device.VendorId, device.ProductId));
+            Keyboards.Add(vm);
+        }
+
+        vm.Entry.ViaProtocolVersion = caps.ProtocolVersion;
+        ShowConnected(vm, device);
+        vm.Via = caps;
+        _via.Apply(vm.Key, _profiles.ResolveFor(vm.Entry), vm.LightingEnabled, force: true);
+
+        SortKeyboards();
+        SelectedKeyboard ??= vm;
+        Guides.Reload();
+        UpdateEffectInfo();
+        UpdateDetectionStatus();
+        ScheduleSave();
+        CommandManager.InvalidateRequerySuggested();
     }
 
     private void ApplyLighting(KeyboardViewModel keyboard)
     {
-        var profile = _profiles.ResolveFor(keyboard.Entry);
-        if (keyboard.IsLampArray)
-        {
-            _lighting.Apply(keyboard.Key, profile, keyboard.LightingEnabled);
-        }
-
         if (keyboard.IsVia)
         {
-            _via.Apply(keyboard.Key, profile, keyboard.LightingEnabled);
+            _via.Apply(keyboard.Key, _profiles.ResolveFor(keyboard.Entry), keyboard.LightingEnabled);
         }
     }
 
@@ -635,18 +669,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void UpdateAvailability()
-    {
-        foreach (var keyboard in Keyboards)
-        {
-            // VIA braucht keine Freigabe durch Windows; LampArray nur im Vordergrund (oder als Hintergrund-App).
-            keyboard.ControlAvailable = keyboard.IsVia || (keyboard.IsLampArray && _lighting.IsAvailable(keyboard.Key));
-        }
-    }
-
     private void SetAll(bool on)
     {
-        foreach (var keyboard in Keyboards.Where(k => k.SupportsRgb))
+        foreach (var keyboard in Keyboards)
         {
             keyboard.LightingEnabled = on;
         }
@@ -673,8 +698,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         StatusMessage = $"„{keyboard.DisplayName}“ aus der Liste entfernt.";
         ScheduleSave();
     }
-
-    private void OpenLightingSettings() => OpenShell("ms-settings:personalization-lighting");
 
     private void OpenDataFolder() => OpenShell(_store.DataDirectory);
 
@@ -713,10 +736,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        _availabilityTimer.Stop();
         SaveNow();
         _discovery.Dispose();
-        _lighting.Dispose();
         // Im Hintergrund schließen, damit kein await auf den (hier blockierten) UI-Thread zurück will.
         Task.Run(() => _via.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(2));
     }

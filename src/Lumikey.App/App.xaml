@@ -1,4 +1,4 @@
-﻿<Application x:Class="Lumikey.App.App"
+<Application x:Class="Lumikey.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:infra="clr-namespace:Lumikey.App.Infrastructure"
@@ -10,7 +10,6 @@
         <SolidColorBrush x:Key="AccentSoftBrush" Color="#3D7BFF" Opacity="0.15" />
         <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFB020" Opacity="0.18" />
 
-        <infra:RgbToBrushConverter x:Key="RgbToBrush" />
         <infra:BoolToVisibilityConverter x:Key="BoolToVis" />
         <infra:NullToCollapsedConverter x:Key="NullToCollapsed" />
 

@@ -1,7 +1,15 @@
 namespace Lumikey.Core.Via;
 
-/// <summary>Ein Beleuchtungseffekt der QMK-Firmware: fester Schlüssel (QMK-Name) und deutscher Anzeigename.</summary>
-public sealed record ViaEffectInfo(string Key, string Name);
+/// <summary>Ein Beleuchtungseffekt der QMK-Firmware.</summary>
+/// <param name="Key">Fester Schlüssel (QMK-Name).</param>
+/// <param name="Name">Deutscher Anzeigename.</param>
+/// <param name="UsesColor">Verwendet die Farbe des Profils (sonst bestimmt die Tastatur die Farben selbst).</param>
+/// <param name="OnKeyPress">Leuchtet nur beim Tippen.</param>
+public sealed record ViaEffectInfo(string Key, string Name, bool UsesColor = true, bool OnKeyPress = false)
+{
+    /// <summary>Bewegt sich, hat also eine Geschwindigkeit.</summary>
+    public bool IsAnimated => Key is not (ViaEffects.SolidColor or "alphas_mods");
+}
 
 /// <summary>
 /// Effekte der QMK-Firmware. VIA überträgt Effekte als Nummer; welche Nummer zu welchem Effekt gehört,
@@ -32,44 +40,47 @@ public static class ViaEffects
         new("band_pinwheel_val", "Band Windrad (Helligkeit)"),
         new("band_spiral_sat", "Band Spirale (Sättigung)"),
         new("band_spiral_val", "Band Spirale (Helligkeit)"),
-        new(CycleAll, "Farbzyklus (alle)"),
-        new(CycleLeftRight, "Farbzyklus links–rechts"),
-        new("cycle_up_down", "Farbzyklus oben–unten"),
-        new("rainbow_moving_chevron", "Regenbogen-Chevron"),
-        new("cycle_out_in", "Farbzyklus außen–innen"),
-        new("cycle_out_in_dual", "Farbzyklus außen–innen (doppelt)"),
-        new("cycle_pinwheel", "Farbzyklus Windrad"),
-        new("cycle_spiral", "Farbzyklus Spirale"),
-        new("dual_beacon", "Doppel-Leuchtfeuer"),
-        new("rainbow_beacon", "Regenbogen-Leuchtfeuer"),
-        new("rainbow_pinwheels", "Regenbogen-Windräder"),
+        new(CycleAll, "Farbzyklus (alle)", UsesColor: false),
+        new(CycleLeftRight, "Regenbogenwelle links–rechts", UsesColor: false),
+        new("cycle_up_down", "Regenbogenwelle oben–unten", UsesColor: false),
+        new("rainbow_moving_chevron", "Regenbogen-Chevron", UsesColor: false),
+        new("cycle_out_in", "Farbzyklus außen–innen", UsesColor: false),
+        new("cycle_out_in_dual", "Farbzyklus außen–innen (doppelt)", UsesColor: false),
+        new("cycle_pinwheel", "Farbzyklus Windrad", UsesColor: false),
+        new("cycle_spiral", "Farbzyklus Spirale", UsesColor: false),
+        new("dual_beacon", "Doppel-Leuchtfeuer", UsesColor: false),
+        new("rainbow_beacon", "Regenbogen-Leuchtfeuer", UsesColor: false),
+        new("rainbow_pinwheels", "Regenbogen-Windräder", UsesColor: false),
         new("raindrops", "Regentropfen"),
-        new("jellybean_raindrops", "Jellybean-Regentropfen"),
+        new("jellybean_raindrops", "Jellybean-Regentropfen", UsesColor: false),
         new("hue_breathing", "Farbton atmen"),
         new("hue_pendulum", "Farbton-Pendel"),
         new("hue_wave", "Farbton-Welle"),
-        new("pixel_rain", "Pixelregen"),
-        new("pixel_flow", "Pixelfluss"),
+        new("pixel_rain", "Pixelregen", UsesColor: false),
+        new("pixel_flow", "Pixelfluss", UsesColor: false),
         new("pixel_fractal", "Pixel-Fraktal"),
-        new("typing_heatmap", "Tipp-Heatmap"),
-        new("digital_rain", "Digitaler Regen"),
-        new("solid_reactive_simple", "Reaktiv einfach"),
-        new("solid_reactive", "Reaktiv"),
-        new("solid_reactive_wide", "Reaktiv breit"),
-        new("solid_reactive_multiwide", "Reaktiv Multiwide"),
-        new("solid_reactive_cross", "Reaktiv Kreuz"),
-        new("solid_reactive_multicross", "Reaktiv Multikreuz"),
-        new("solid_reactive_nexus", "Reaktiv Nexus"),
-        new("solid_reactive_multinexus", "Reaktiv Multinexus"),
-        new("splash", "Splash"),
-        new("multisplash", "Multisplash"),
-        new("solid_splash", "Solid Splash"),
-        new("solid_multisplash", "Solid Multisplash"),
+        new("typing_heatmap", "Tipp-Heatmap", UsesColor: false, OnKeyPress: true),
+        new("digital_rain", "Digitaler Regen", UsesColor: false),
+        new("solid_reactive_simple", "Reaktiv einfach", OnKeyPress: true),
+        new("solid_reactive", "Reaktiv", OnKeyPress: true),
+        new("solid_reactive_wide", "Reaktiv breit", OnKeyPress: true),
+        new("solid_reactive_multiwide", "Reaktiv Multiwide", OnKeyPress: true),
+        new("solid_reactive_cross", "Reaktiv Kreuz", OnKeyPress: true),
+        new("solid_reactive_multicross", "Reaktiv Multikreuz", OnKeyPress: true),
+        new("solid_reactive_nexus", "Reaktiv Nexus", OnKeyPress: true),
+        new("solid_reactive_multinexus", "Reaktiv Multinexus", OnKeyPress: true),
+        new("splash", "Splash", UsesColor: false, OnKeyPress: true),
+        new("multisplash", "Multisplash", UsesColor: false, OnKeyPress: true),
+        new("solid_splash", "Solid Splash", OnKeyPress: true),
+        new("solid_multisplash", "Solid Multisplash", OnKeyPress: true),
     ];
 
     public static bool IsKnown(string? key) => key is not null && All.Any(e => e.Key == key);
 
-    public static string NameOf(string key) => All.FirstOrDefault(e => e.Key == key)?.Name ?? key;
+    /// <summary>Beschreibung des Effekts; unbekannte Schlüssel gelten als "Einfarbig".</summary>
+    public static ViaEffectInfo Get(string key) => All.FirstOrDefault(e => e.Key == key) ?? All[0];
+
+    public static string NameOf(string key) => Get(key).Name;
 }
 
 /// <summary>Welche Effekte eine Firmware enthält, in ihrer Reihenfolge. Nummer = Position + 1.</summary>
@@ -111,6 +122,9 @@ public sealed class ViaEffectCatalog
         "solid_reactive_simple", "solid_reactive_multiwide", "solid_reactive_multinexus", "splash", "solid_splash",
     ]);
 
+    /// <summary>Ältere Keychron-Firmware (VIA-Protokoll 10, z. B. V3) kennt nur die ersten 13 Effekte.</summary>
+    public static ViaEffectCatalog KeychronOld { get; } = new("Keychron (ältere Firmware)", Keychron.Keys.Take(13).ToList());
+
     /// <summary>
     /// QMK-Firmware mit allen Effekten, die ohne Tastendruck-Auswertung auskommen (30 Effekte),
     /// z. B. Ducky ProjectD 65/75 und Tinker 75.
@@ -121,10 +135,19 @@ public sealed class ViaEffectCatalog
         .ToList());
 
     /// <summary>
-    /// Katalog anhand der USB-Hersteller-ID. 0x3434 = Keychron; 0x362D = Montech MKey PRO (z. B. MK75DB),
-    /// deren Firmware dieselbe Effektliste hat. Alle anderen: QMK-Standard.
+    /// Effektliste einer Tastatur. 0x3434 = Keychron; 0x362D = Montech MKey PRO (z. B. MK75DB), deren Firmware
+    /// dieselbe Liste hat. Alle anderen: QMK-Standard.
     /// </summary>
-    public static ViaEffectCatalog ForVendor(ushort vendorId) => vendorId is 0x3434 or 0x362D ? Keychron : Qmk;
+    public static ViaEffectCatalog For(int? vendorId, int? protocolVersion) => vendorId switch
+    {
+        0x3434 when protocolVersion < ViaProtocol.FirstChannelProtocol => KeychronOld,
+        0x3434 or 0x362D => Keychron,
+        _ => Qmk,
+    };
+
+    /// <summary>Der gewünschte Effekt, falls die Tastatur ihn kennt, sonst der ähnlichste einfache.</summary>
+    public string Resolve(string key) => NumberOf(key) is not null ? key
+        : ViaEffects.Get(key).UsesColor ? ViaEffects.SolidColor : ViaEffects.CycleAll;
 
     /// <summary>Liest die Hersteller-ID aus einem Windows-Gerätepfad ("...VID_3434&amp;PID_...").</summary>
     public static ushort? VendorIdFromDevicePath(string devicePath)

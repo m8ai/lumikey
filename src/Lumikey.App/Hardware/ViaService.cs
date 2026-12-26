@@ -17,9 +17,6 @@ public sealed class ViaService : IAsyncDisposable
 
     public bool IsAttached(string key) => _targets.ContainsKey(key);
 
-    /// <summary>Effektliste der Tastatur (abhängig vom Hersteller), oder null, wenn sie nicht verbunden ist.</summary>
-    public ViaEffectCatalog? CatalogOf(string key) => _targets.TryGetValue(key, out var target) ? target.Catalog : null;
-
     /// <summary>Öffnet die VIA-Schnittstelle und prüft die Firmware. Liefert null, wenn keine Beleuchtung steuerbar ist.</summary>
     public async Task<ViaCapabilities?> AttachAsync(string key, string devicePath)
     {
@@ -45,8 +42,7 @@ public sealed class ViaService : IAsyncDisposable
             }
 
             var vendor = ViaEffectCatalog.VendorIdFromDevicePath(devicePath);
-            var catalog = vendor is { } vid ? ViaEffectCatalog.ForVendor(vid) : ViaEffectCatalog.Qmk;
-            var target = new Target(transport, client, catalog);
+            var target = new Target(transport, client, ViaEffectCatalog.For(vendor, caps.ProtocolVersion));
             if (!_targets.TryAdd(key, target))
             {
                 await transport.DisposeAsync();

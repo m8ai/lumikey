@@ -36,8 +36,10 @@ public sealed class ProfileServiceTests
     {
         var (store, service) = Create("Basis", "Andere");
         var source = store.Profiles[0];
-        source.KeyColors["W"] = new RgbColor(1, 1, 1);
-        source.ZoneColors.Add(new RgbColor(2, 2, 2));
+        source.Effect = "cycle_spiral";
+        source.Color = new RgbColor(1, 1, 1);
+        source.Speed = 2;
+        source.Brightness = 30;
 
         var copy = service.Duplicate(source);
 
@@ -45,10 +47,9 @@ public sealed class ProfileServiceTests
         Assert.AreEqual("Basis (Kopie)", copy.Name);
         Assert.AreEqual(1, store.Profiles.IndexOf(copy), "Kopie steht direkt hinter dem Original");
 
-        copy.KeyColors["W"] = new RgbColor(9, 9, 9);
-        copy.ZoneColors[0] = new RgbColor(9, 9, 9);
-        Assert.AreEqual(new RgbColor(1, 1, 1), source.KeyColors["W"]);
-        Assert.AreEqual(new RgbColor(2, 2, 2), source.ZoneColors[0]);
+        Assert.AreEqual(("cycle_spiral", new RgbColor(1, 1, 1), 2.0, 30), (copy.Effect, copy.Color, copy.Speed, copy.Brightness));
+        copy.Color = new RgbColor(9, 9, 9);
+        Assert.AreEqual(new RgbColor(1, 1, 1), source.Color);
 
         Assert.AreEqual("Basis (Kopie) 2", service.Duplicate(source).Name);
     }
@@ -119,16 +120,16 @@ public sealed class ProfileServiceTests
         var (store, _) = Create("A");
         var registry = new KeyboardRegistry(store);
 
-        var first = registry.Register("{X}", "Gerät A", supportsRgb: true);
-        var again = registry.Register("{x}", "Gerät A (neu)", supportsRgb: false);
+        var first = registry.Register("{X}", "Gerät A");
+        var again = registry.Register("{x}", "Gerät A (neu)");
 
         Assert.AreSame(first, again, "Schlüssel ohne Groß-/Kleinschreibung");
         Assert.AreEqual("Gerät A (neu)", again.DeviceName);
-        Assert.IsTrue(again.SupportsRgb, "einmal erkannte RGB-Fähigkeit bleibt erhalten");
+        Assert.IsTrue(again.SupportsVia);
         Assert.AreEqual(1, store.Keyboards.Count);
 
         Assert.IsTrue(registry.Forget("{X}"));
         Assert.AreEqual(0, store.Keyboards.Count);
-        Assert.ThrowsExactly<ArgumentException>(() => registry.Register(" ", "x", false));
+        Assert.ThrowsExactly<ArgumentException>(() => registry.Register(" ", "x"));
     }
 }

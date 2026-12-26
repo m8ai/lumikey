@@ -1,5 +1,6 @@
 using Lumikey.Core.Lighting;
 using Lumikey.Core.Models;
+using Lumikey.Core.Via;
 
 namespace Lumikey.Core.Tests;
 
@@ -8,11 +9,12 @@ public sealed class EffectEngineTests
 {
     private static readonly LampContext Left = new(0, 0.5);
     private static readonly LampContext Right = new(1, 0.5);
+    private static readonly RgbColor Red = new(255, 0, 0);
 
     [TestMethod]
-    public void Static_UsesPrimaryColorEverywhere()
+    public void SolidColor_UsesProfileColorEverywhere()
     {
-        var p = new RgbProfile { Effect = EffectType.Static, PrimaryColor = new(10, 20, 30) };
+        var p = new RgbProfile { Color = new(10, 20, 30) };
         Assert.AreEqual(new RgbColor(10, 20, 30), EffectEngine.ComputeColor(p, Left, 0));
         Assert.AreEqual(new RgbColor(10, 20, 30), EffectEngine.ComputeColor(p, Right, 123.4));
     }
@@ -20,124 +22,53 @@ public sealed class EffectEngineTests
     [TestMethod]
     public void Brightness_ScalesResult()
     {
-        var p = new RgbProfile { PrimaryColor = new(200, 100, 50), Brightness = 50 };
+        var p = new RgbProfile { Color = new(200, 100, 50), Brightness = 50 };
         Assert.AreEqual(new RgbColor(100, 50, 25), EffectEngine.ComputeColor(p, Left, 0));
     }
 
     [TestMethod]
-    public void KeyColor_OverridesEffect_CaseInsensitive()
+    [DataRow(1.0)]
+    [DataRow(2.0)]
+    public void Breathing_GoesFromDarkToColorAndBack(double speed)
     {
-        var p = new RgbProfile { PrimaryColor = new(0, 0, 255) };
-        p.KeyColors["W"] = new RgbColor(255, 0, 0);
-
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, new LampContext(0.3, 0.4, "w"), 0));
-        Assert.AreEqual(new RgbColor(0, 0, 255), EffectEngine.ComputeColor(p, new LampContext(0.3, 0.4, "Q"), 0));
-        Assert.AreEqual(new RgbColor(0, 0, 255), EffectEngine.ComputeColor(p, new LampContext(0.3, 0.4), 0));
-    }
-
-    [TestMethod]
-    public void KeyColor_IsAlsoDimmedByBrightness()
-    {
-        var p = new RgbProfile { Brightness = 50 };
-        p.KeyColors["A"] = new RgbColor(200, 0, 0);
-        Assert.AreEqual(new RgbColor(100, 0, 0), EffectEngine.ComputeColor(p, new LampContext(0, 0, "A"), 0));
-    }
-
-    [TestMethod]
-    public void Gradient_GoesFromPrimaryToSecondary()
-    {
-        var p = new RgbProfile { Effect = EffectType.Gradient, PrimaryColor = new(255, 0, 0), SecondaryColor = new(0, 0, 255) };
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, Left, 0));
-        Assert.AreEqual(new RgbColor(0, 0, 255), EffectEngine.ComputeColor(p, Right, 0));
-        Assert.AreEqual(new RgbColor(128, 0, 128), EffectEngine.ComputeColor(p, new LampContext(0.5, 0), 0));
-    }
-
-    [TestMethod]
-    public void Breathing_StartsAtSecondaryAndPeaksAtPrimary()
-    {
-        var p = new RgbProfile
-        {
-            Effect = EffectType.Breathing,
-            PrimaryColor = new(255, 0, 0),
-            SecondaryColor = RgbColor.Black,
-            Speed = 1,
-        };
-
-        var halfPeriod = 0.5 / EffectEngine.BreathingHz;
+        var p = new RgbProfile { Effect = ViaEffects.Breathing, Color = Red, Speed = speed };
+        var halfPeriod = 0.5 / EffectEngine.BreathingHz / speed;
         Assert.AreEqual(RgbColor.Black, EffectEngine.ComputeColor(p, Left, 0));
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, Left, halfPeriod));
+        Assert.AreEqual(Red, EffectEngine.ComputeColor(p, Left, halfPeriod));
         Assert.AreEqual(RgbColor.Black, EffectEngine.ComputeColor(p, Left, 2 * halfPeriod));
     }
 
     [TestMethod]
-    public void Breathing_FasterSpeedHalvesPeriod()
+    public void CycleAll_SameColorForAllKeys_ChangesOverTime()
     {
-        var p = new RgbProfile { Effect = EffectType.Breathing, PrimaryColor = new(255, 0, 0), Speed = 2 };
-        var halfPeriodAtSpeed2 = 0.25 / EffectEngine.BreathingHz;
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, Left, halfPeriodAtSpeed2));
-    }
-
-    [TestMethod]
-    public void SpectrumCycle_SameColorForAllKeys_ChangesOverTime()
-    {
-        var p = new RgbProfile { Effect = EffectType.SpectrumCycle };
+        var p = new RgbProfile { Effect = ViaEffects.CycleAll };
         Assert.AreEqual(EffectEngine.ComputeColor(p, Left, 1), EffectEngine.ComputeColor(p, Right, 1));
         Assert.AreNotEqual(EffectEngine.ComputeColor(p, Left, 0), EffectEngine.ComputeColor(p, Left, 1));
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, Left, 0));
+        Assert.AreEqual(Red, EffectEngine.ComputeColor(p, Left, 0));
     }
 
     [TestMethod]
-    public void RainbowWave_DiffersAcrossKeyboard()
+    public void CycleLeftRight_DiffersAcrossKeyboard()
     {
-        var p = new RgbProfile { Effect = EffectType.RainbowWave };
-        var middle = new LampContext(0.5, 0.5);
-        Assert.AreNotEqual(EffectEngine.ComputeColor(p, Left, 0), EffectEngine.ComputeColor(p, middle, 0));
-        Assert.AreEqual(new RgbColor(0, 255, 255), EffectEngine.ComputeColor(p, middle, 0), "Mitte = Farbton 180°");
+        var p = new RgbProfile { Effect = ViaEffects.CycleLeftRight };
+        Assert.AreEqual(new RgbColor(0, 255, 255), EffectEngine.ComputeColor(p, new LampContext(0.5, 0.5), 0), "Mitte = Farbton 180°");
+        Assert.AreNotEqual(EffectEngine.ComputeColor(p, Left, 0), EffectEngine.ComputeColor(p, new LampContext(0.5, 0.5), 0));
     }
 
     [TestMethod]
-    public void Zones_SplitKeyboardEvenly()
+    public void EveryEffect_HasItsOwnPreview()
     {
-        var p = new RgbProfile
+        var lamps = KeyboardLayout.GermanTkl.ToLampContexts();
+        foreach (var effect in ViaEffects.All)
         {
-            Effect = EffectType.Zones,
-            ZoneColors = [new(255, 0, 0), new(0, 255, 0), new(0, 0, 255)],
-        };
+            var p = new RgbProfile { Effect = effect.Key, Color = new(0, 140, 255) };
+            Assert.AreEqual(effect.IsAnimated, EffectEngine.IsAnimated(p), effect.Key);
 
-        Assert.AreEqual(new RgbColor(255, 0, 0), EffectEngine.ComputeColor(p, new LampContext(0.1, 0), 0));
-        Assert.AreEqual(new RgbColor(0, 255, 0), EffectEngine.ComputeColor(p, new LampContext(0.5, 0), 0));
-        Assert.AreEqual(new RgbColor(0, 0, 255), EffectEngine.ComputeColor(p, new LampContext(0.9, 0), 0));
-        Assert.AreEqual(new RgbColor(0, 0, 255), EffectEngine.ComputeColor(p, Right, 0), "x = 1 gehört zur letzten Zone");
-    }
-
-    [TestMethod]
-    public void Zones_WithoutColors_FallsBackToPrimary()
-    {
-        var p = new RgbProfile { Effect = EffectType.Zones, PrimaryColor = new(1, 2, 3) };
-        Assert.AreEqual(new RgbColor(1, 2, 3), EffectEngine.ComputeColor(p, Left, 0));
-    }
-
-    [TestMethod]
-    public void IsAnimated_OnlyForMovingEffects()
-    {
-        Assert.IsFalse(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.Static }));
-        Assert.IsFalse(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.Gradient }));
-        Assert.IsFalse(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.Zones }));
-        Assert.IsTrue(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.Breathing }));
-        Assert.IsTrue(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.SpectrumCycle }));
-        Assert.IsTrue(EffectEngine.IsAnimated(new RgbProfile { Effect = EffectType.RainbowWave }));
-    }
-
-    [TestMethod]
-    public void ComputeFrame_FillsBufferAndRejectsSmallBuffer()
-    {
-        var p = new RgbProfile { PrimaryColor = new(9, 9, 9) };
-        var lamps = new[] { Left, Right };
-        var buffer = new RgbColor[2];
-        EffectEngine.ComputeFrame(p, lamps, 0, buffer);
-        CollectionAssert.AreEqual(new[] { new RgbColor(9, 9, 9), new RgbColor(9, 9, 9) }, buffer);
-
-        Assert.ThrowsExactly<ArgumentException>(() => EffectEngine.ComputeFrame(p, lamps, 0, new RgbColor[1]));
+            // Über einige Sekunden: Es leuchtet etwas, und animierte Effekte zeigen mehr als eine Farbe.
+            var colors = Enumerable.Range(0, 60).SelectMany(i => lamps.Select(l => EffectEngine.ComputeColor(p, l, i * 0.13))).ToHashSet();
+            Assert.IsTrue(colors.Any(c => c != RgbColor.Black), $"{effect.Key} bleibt dunkel");
+            Assert.AreEqual(effect.IsAnimated, colors.Count > 1, $"{effect.Key}: {colors.Count} Farben");
+        }
     }
 
     [TestMethod]
@@ -146,13 +77,6 @@ public sealed class EffectEngineTests
         var layout = KeyboardLayout.GermanTkl;
         Assert.AreEqual(layout.Keys.Count, layout.Keys.Select(k => k.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.IsTrue(layout.Keys.Count > 80);
-        foreach (var lamp in layout.ToLampContexts())
-        {
-            Assert.IsTrue(lamp.X is >= 0 and <= 1 && lamp.Y is >= 0 and <= 1, $"{lamp.KeyName} liegt außerhalb");
-        }
-
-        Assert.AreEqual("Leertaste", layout.LabelFor("space"));
-        Assert.AreEqual("Ü", layout.LabelFor("Oem186"));
-        Assert.AreEqual("Unbekannt", layout.LabelFor("Unbekannt"));
+        Assert.IsTrue(layout.ToLampContexts().All(l => l.X is >= 0 and <= 1 && l.Y is >= 0 and <= 1));
     }
 }

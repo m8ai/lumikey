@@ -38,7 +38,6 @@ public sealed class KeyboardViewModel : ObservableObject
 {
     private readonly Action<KeyboardViewModel> _changed;
     private DetectedKeyboard? _device;
-    private bool _controlAvailable;
     private ViaCapabilities? _via;
 
     public KeyboardViewModel(KeyboardEntry entry, Action<KeyboardViewModel> changed)
@@ -60,10 +59,7 @@ public sealed class KeyboardViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsConnected));
                 OnPropertyChanged(nameof(StatusText));
-                OnPropertyChanged(nameof(LampCountText));
                 OnPropertyChanged(nameof(HardwareId));
-                OnPropertyChanged(nameof(CanControlLighting));
-                OnPropertyChanged(nameof(IsLampArray));
                 OnPropertyChanged(nameof(IsVia));
                 OnPropertyChanged(nameof(ControlText));
             }
@@ -79,8 +75,6 @@ public sealed class KeyboardViewModel : ObservableObject
             if (Set(ref _via, value))
             {
                 OnPropertyChanged(nameof(IsVia));
-                OnPropertyChanged(nameof(CanControlLighting));
-                OnPropertyChanged(nameof(SupportsRgb));
                 OnPropertyChanged(nameof(ControlText));
                 OnPropertyChanged(nameof(StatusText));
             }
@@ -89,20 +83,13 @@ public sealed class KeyboardViewModel : ObservableObject
 
     public bool IsConnected => Device is not null;
 
-    /// <summary>Hat eine (über Windows oder VIA) steuerbare Beleuchtung – auch wenn gerade nicht verbunden.</summary>
-    public bool SupportsRgb => Entry.HasControllableLighting;
-
-    public bool IsLampArray => Device?.SupportsRgb == true;
+    /// <summary>Verbunden und bereit, Beleuchtungsbefehle anzunehmen.</summary>
     public bool IsVia => Via is not null && IsConnected;
-    public bool CanControlLighting => IsLampArray || IsVia;
 
-    public string ControlText => (IsLampArray, IsVia) switch
-    {
-        (true, true) => $"Windows Dynamische Beleuchtung + {Via!.Description}",
-        (true, false) => "Windows Dynamische Beleuchtung",
-        (false, true) => Via!.Description,
-        _ => "–",
-    };
+    /// <summary>Effekte, die diese Tastatur kennt.</summary>
+    public ViaEffectCatalog Catalog => ViaEffectCatalog.For(Entry.VendorId, Entry.ViaProtocolVersion);
+
+    public string ControlText => IsVia ? Via!.Description : "–";
 
     public string DisplayName => Entry.DisplayName;
     public string DeviceName => Entry.DeviceName;
@@ -138,19 +125,6 @@ public sealed class KeyboardViewModel : ObservableObject
         }
     }
 
-    /// <summary>Ob Windows dieser App die Steuerung der LEDs gerade erlaubt.</summary>
-    public bool ControlAvailable
-    {
-        get => _controlAvailable;
-        set
-        {
-            if (Set(ref _controlAvailable, value))
-            {
-                OnPropertyChanged(nameof(StatusText));
-            }
-        }
-    }
-
     public Guid? ProfileId
     {
         get => Entry.ProfileId;
@@ -173,16 +147,13 @@ public sealed class KeyboardViewModel : ObservableObject
         set => ProfileId = value == Guid.Empty ? null : value;
     }
 
-    public string StatusText => (IsConnected, CanControlLighting) switch
+    public string StatusText => (IsConnected, IsVia) switch
     {
         (false, _) => $"Nicht verbunden · zuletzt {Entry.LastSeen:dd.MM.yyyy HH:mm}",
-        (true, false) => "Verbunden · keine steuerbare RGB-Beleuchtung",
-        (true, true) when !ControlAvailable => "Verbunden · Windows gibt die Lichtsteuerung gerade nicht frei",
-        (true, true) when !LightingEnabled => "Verbunden · Beleuchtung aus",
-        _ => "Verbunden · Beleuchtung an",
+        (true, false) => "Verbunden · antwortet noch nicht",
+        _ => LightingEnabled ? "Verbunden · Beleuchtung an" : "Verbunden · Beleuchtung aus",
     };
 
-    public string LampCountText => Device?.SupportsRgb == true ? $"{Device.LampCount} LEDs" : IsVia ? "LEDs: von der Firmware gesteuert" : "–";
     public string HardwareId => Device?.HardwareId ?? "–";
 
     /// <summary>Wird gesetzt, sobald die Anleitungs-Bibliothek bekannt ist.</summary>
@@ -228,7 +199,6 @@ public sealed class KeyboardViewModel : ObservableObject
         NotifyGuide();
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(DeviceName));
-        OnPropertyChanged(nameof(SupportsRgb));
         OnPropertyChanged(nameof(StatusText));
     }
 }

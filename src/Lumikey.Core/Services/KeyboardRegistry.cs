@@ -3,7 +3,7 @@ using Lumikey.Core.Storage;
 
 namespace Lumikey.Core.Services;
 
-/// <summary>Merkt sich erkannte Tastaturen und die Einstellungen des Benutzers dazu.</summary>
+/// <summary>Merkt sich über VIA steuerbare Tastaturen und die Einstellungen des Benutzers dazu.</summary>
 public sealed class KeyboardRegistry(LumikeyStore store)
 {
     public IReadOnlyList<KeyboardEntry> Keyboards => store.Keyboards;
@@ -11,8 +11,8 @@ public sealed class KeyboardRegistry(LumikeyStore store)
     public KeyboardEntry? Find(string key) =>
         store.Keyboards.FirstOrDefault(k => string.Equals(k.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Meldet eine gerade erkannte Tastatur. Legt sie an oder aktualisiert Name/Fähigkeiten.</summary>
-    public KeyboardEntry Register(string key, string deviceName, bool supportsRgb, int? vendorId = null, int? productId = null)
+    /// <summary>Meldet eine angeschlossene, über VIA steuerbare Tastatur. Legt sie an oder aktualisiert sie.</summary>
+    public KeyboardEntry Register(string key, string deviceName, int? vendorId = null, int? productId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
@@ -28,8 +28,7 @@ public sealed class KeyboardRegistry(LumikeyStore store)
             entry.DeviceName = deviceName.Trim();
         }
 
-        // RGB-Fähigkeit bleibt erhalten, wenn sie einmal erkannt wurde.
-        entry.SupportsRgb |= supportsRgb;
+        entry.SupportsVia = true;
         if (vendorId is not null && productId is not null)
         {
             entry.VendorId = vendorId;

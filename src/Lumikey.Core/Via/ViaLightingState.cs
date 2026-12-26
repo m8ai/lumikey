@@ -12,10 +12,8 @@ public readonly record struct ViaLightingState(byte Effect, byte Speed, byte Bri
 public static class ViaStateMapper
 {
     /// <summary>
-    /// Effekt, Farbe, Helligkeit und Geschwindigkeit für die Tastatur.
-    /// Einzeltastenfarben kennt VIA nicht; Farbverlauf und Zonen werden einfarbig (erste Farbe) dargestellt.
-    /// Die Effektnummer kommt aus der Effektliste der Tastatur; kennt sie den gewünschten Effekt nicht,
-    /// wird der passende automatische Effekt verwendet (notfalls "Einfarbig").
+    /// Effekt, Farbe, Helligkeit und Geschwindigkeit für die Tastatur. Die Effektnummer kommt aus deren Effektliste;
+    /// kennt sie den Effekt nicht, wird ein ähnlicher verwendet (<see cref="ViaEffectCatalog.Resolve"/>).
     /// </summary>
     public static ViaLightingState FromProfile(RgbProfile profile, bool enabled, ViaEffectCatalog catalog)
     {
@@ -24,72 +22,27 @@ public static class ViaStateMapper
             return new ViaLightingState(ViaEffects.Off, 0, 0, 0, 0);
         }
 
-        var color = profile.Effect == EffectType.Zones && profile.ZoneColors.Count > 0
-            ? profile.ZoneColors[0]
-            : profile.PrimaryColor;
-        var (hue, saturation, value) = ToHsv(color);
-
-        var key = EffectKeyFor(profile, catalog);
-        var effect = catalog.NumberOf(key) ?? 1;
+        var key = catalog.Resolve(profile.Effect);
+        var (hue, saturation, value) = ToHsv(profile.Color);
+        if (!ViaEffects.Get(key).UsesColor)
+        {
+            // Die Tastatur bestimmt die Farben selbst. Die Sättigung wirkt aber trotzdem:
+            // Mit einer blassen Profilfarbe wäre der Regenbogen weiß.
+            saturation = 1;
+        }
 
         // VIA kennt Farbton + Sättigung; der Hellwert der Farbe wird bei einfarbigen Effekten
         // in die Helligkeit eingerechnet (dunkles Blau = Blau mit wenig Helligkeit).
-        // Bei Farbzyklen bestimmt die Tastatur die Farbe – dann zählt nur die Helligkeit des Profils.
         var usesColorValue = key is ViaEffects.SolidColor or ViaEffects.Breathing;
         var brightness = profile.Brightness / 100.0 * (usesColorValue ? value : 1.0);
 
         return new ViaLightingState(
-            Effect: (byte)Math.Clamp(effect, 1, 255),
+            Effect: (byte)(catalog.NumberOf(key) ?? 1),
             Speed: MapSpeed(profile.Speed),
             Brightness: (byte)Math.Round(Math.Clamp(brightness, 0, 1) * 255),
             Hue: (byte)Math.Round(hue / 360.0 * 255),
             Saturation: (byte)Math.Round(saturation * 255));
     }
-
-    /// <summary>Gewählter Effekt, falls die Tastatur ihn kennt, sonst der automatische.</summary>
-    public static string EffectKeyFor(RgbProfile profile, ViaEffectCatalog catalog)
-    {
-        if (profile.ViaEffect is { } chosen && catalog.NumberOf(chosen) is not null)
-        {
-            return chosen;
-        }
-
-        var automatic = AutomaticEffect(profile.Effect);
-        return catalog.NumberOf(automatic) is not null ? automatic : ViaEffects.SolidColor;
-    }
-
-    /// <summary>
-    /// Was eine VIA-Tastatur von diesem Profil nicht darstellen kann (VIA überträgt nur eine Farbe pro Effekt),
-    /// oder null, wenn alles darstellbar ist.
-    /// </summary>
-    public static string? Limitation(RgbProfile profile)
-    {
-        var lost = new List<string>();
-        if (profile.ViaEffect is null && profile.Effect == EffectType.Zones && profile.ZoneColors.Distinct().Count() > 1)
-        {
-            lost.Add("Zonen (es leuchtet die erste Zonenfarbe)");
-        }
-
-        if (profile.ViaEffect is null && profile.Effect == EffectType.Gradient && profile.PrimaryColor != profile.SecondaryColor)
-        {
-            lost.Add("Farbverlauf (es leuchtet die linke Farbe)");
-        }
-
-        if (profile.KeyColors.Count > 0)
-        {
-            lost.Add("Einzeltastenfarben (sie entfallen)");
-        }
-
-        return lost.Count == 0 ? null : string.Join(", ", lost);
-    }
-
-    public static string AutomaticEffect(EffectType effect) => effect switch
-    {
-        EffectType.Breathing => ViaEffects.Breathing,
-        EffectType.SpectrumCycle => ViaEffects.CycleAll,
-        EffectType.RainbowWave => ViaEffects.CycleLeftRight,
-        _ => ViaEffects.SolidColor,
-    };
 
     /// <summary>Lumikey-Geschwindigkeit 0,1–5 (1 = normal) → QMK 0–255 (128 = normal).</summary>
     public static byte MapSpeed(double speed)

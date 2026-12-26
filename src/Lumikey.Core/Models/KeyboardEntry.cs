@@ -14,11 +14,11 @@ public sealed class KeyboardEntry
     /// <summary>Eigener Anzeigename (optional).</summary>
     public string? Nickname { get; set; }
 
-    /// <summary>Über Windows "Dynamische Beleuchtung" (LampArray) steuerbar.</summary>
-    public bool SupportsRgb { get; set; }
-
-    /// <summary>Über das VIA-Protokoll steuerbar (QMK-Firmware, z. B. Keychron).</summary>
+    /// <summary>Beleuchtung über das VIA-Protokoll steuerbar. Einträge ohne VIA (aus älteren Versionen) entfallen beim Laden.</summary>
     public bool SupportsVia { get; set; }
+
+    /// <summary>Zuletzt gemeldete VIA-Protokollversion; bestimmt mit der Herstellerkennung die Effektliste.</summary>
+    public int? ViaProtocolVersion { get; set; }
 
     /// <summary>USB-Herstellerkennung (VID), falls bekannt.</summary>
     public int? VendorId { get; set; }
@@ -34,9 +34,6 @@ public sealed class KeyboardEntry
     /// <summary>Nur zum Einlesen alter Dateien (v1.0.5): eigener Anleitungstext. Wird beim Laden umgezogen.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LightingGuide { get; set; }
-
-    [JsonIgnore]
-    public bool HasControllableLighting => SupportsRgb || SupportsVia;
 
     /// <summary>Zugewiesenes Profil; null = Standardprofil.</summary>
     public Guid? ProfileId { get; set; }
@@ -55,9 +52,6 @@ public sealed class AppSettings
 {
     public Guid? DefaultProfileId { get; set; }
 
-    /// <summary>Bildwiederholrate für animierte Effekte (10 bis 60).</summary>
-    public int FramesPerSecond { get; set; } = 30;
-
     /// <summary>Schließen (X) blendet das Fenster nur aus; Lumikey läuft im Infobereich der Taskleiste weiter.</summary>
     public bool CloseToTray { get; set; } = true;
 
@@ -66,6 +60,4 @@ public sealed class AppSettings
 
     /// <summary>Der Hinweis „Lumikey läuft im Infobereich weiter“ wurde schon einmal gezeigt.</summary>
     public bool TrayHintShown { get; set; }
-
-    public void Normalize() => FramesPerSecond = Math.Clamp(FramesPerSecond, 10, 60);
 }

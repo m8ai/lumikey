@@ -253,7 +253,7 @@ public sealed class ViaTests
     [TestMethod]
     public void Mapper_StaticColorBecomesHueSaturationAndBrightness()
     {
-        var profile = new RgbProfile { Effect = EffectType.Static, PrimaryColor = new RgbColor(0, 0, 128), Brightness = 100 };
+        var profile = new RgbProfile { Color = new RgbColor(0, 0, 128), Brightness = 100 };
         var state = ViaStateMapper.FromProfile(profile, enabled: true, ViaEffectCatalog.Keychron);
 
         Assert.AreEqual((byte)1, state.Effect);
@@ -265,30 +265,17 @@ public sealed class ViaTests
     [TestMethod]
     public void Mapper_BrightnessAndEffects()
     {
-        var red = new RgbProfile { PrimaryColor = new RgbColor(255, 0, 0), Brightness = 50 };
+        var red = new RgbProfile { Color = new RgbColor(255, 0, 0), Brightness = 50 };
         Assert.AreEqual((byte)128, ViaStateMapper.FromProfile(red, true, ViaEffectCatalog.Keychron).Brightness);
         Assert.AreEqual((byte)0, ViaStateMapper.FromProfile(red, true, ViaEffectCatalog.Keychron).Hue);
+        Assert.IsTrue(ViaStateMapper.FromProfile(red, enabled: false, ViaEffectCatalog.Keychron).IsOff);
 
-        Assert.AreEqual((byte)2, ViaStateMapper.FromProfile(new RgbProfile { Effect = EffectType.Breathing }, true, ViaEffectCatalog.Keychron).Effect);
-        Assert.AreEqual((byte)4, ViaStateMapper.FromProfile(new RgbProfile { Effect = EffectType.SpectrumCycle }, true, ViaEffectCatalog.Keychron).Effect);
-        Assert.AreEqual((byte)5, ViaStateMapper.FromProfile(new RgbProfile { Effect = EffectType.RainbowWave }, true, ViaEffectCatalog.Keychron).Effect);
-        Assert.AreEqual((byte)1, ViaStateMapper.FromProfile(new RgbProfile { Effect = EffectType.Gradient }, true, ViaEffectCatalog.Keychron).Effect);
-
-        // Farbzyklus: Helligkeit unabhängig vom Hellwert der Farbe
-        var cycle = new RgbProfile { Effect = EffectType.SpectrumCycle, PrimaryColor = RgbColor.Black, Brightness = 100 };
+        // Effekte mit eigenen Farben: Helligkeit und Sättigung unabhängig von der Profilfarbe
+        var cycle = new RgbProfile { Effect = ViaEffects.CycleAll, Color = RgbColor.Black };
         Assert.AreEqual((byte)255, ViaStateMapper.FromProfile(cycle, true, ViaEffectCatalog.Keychron).Brightness);
-    }
-
-    [TestMethod]
-    public void Mapper_ExplicitViaEffectAndZones()
-    {
-        var profile = new RgbProfile { Effect = EffectType.Static, ViaEffect = "splash" };
-        Assert.AreEqual((byte)21, ViaStateMapper.FromProfile(profile, true, ViaEffectCatalog.Keychron).Effect);
-
-        var zones = new RgbProfile { Effect = EffectType.Zones, ZoneColors = [new RgbColor(0, 255, 0), new RgbColor(255, 0, 0)] };
-        Assert.AreEqual((byte)85, ViaStateMapper.FromProfile(zones, true, ViaEffectCatalog.Keychron).Hue, "erste Zone (Grün, 120°)");
-
-        Assert.IsTrue(ViaStateMapper.FromProfile(profile, enabled: false, ViaEffectCatalog.Keychron).IsOff);
+        cycle.Color = RgbColor.White;
+        Assert.AreEqual((byte)255, ViaStateMapper.FromProfile(cycle, true, ViaEffectCatalog.Keychron).Saturation, "sonst wäre der Regenbogen weiß");
+        Assert.AreEqual((byte)0, ViaStateMapper.FromProfile(new RgbProfile { Color = RgbColor.White }, true, ViaEffectCatalog.Keychron).Saturation);
     }
 
     [TestMethod]
@@ -312,17 +299,6 @@ public sealed class ViaTests
     }
 
     [TestMethod]
-    public void ViaEffect_IsPersistedAndValidated()
-    {
-        var profile = new RgbProfile { ViaEffect = "cycle_spiral" };
-        Assert.AreEqual("cycle_spiral", profile.Clone().ViaEffect);
-
-        profile.ViaEffect = "gibt_es_nicht";
-        profile.Normalize();
-        Assert.IsNull(profile.ViaEffect);
-    }
-
-    [TestMethod]
     public void QmkCatalog_MatchesDuckyProjectD()
     {
         // Ducky ProjectD 75 meldet 30 Effekte (QMK ohne Tastendruck-Effekte).
@@ -335,11 +311,17 @@ public sealed class ViaTests
         Assert.AreEqual("pixel_fractal", qmk.KeyOf(30));
         Assert.IsNull(qmk.NumberOf("splash"));
 
-        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.ForVendor(0x3434));
-        Assert.AreSame(ViaEffectCatalog.Qmk, ViaEffectCatalog.ForVendor(0x3233));
+        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.For(0x3434, 12));
+        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.For(0x3434, null));
+        Assert.AreSame(qmk, ViaEffectCatalog.For(0x3233, 12));
+        Assert.AreSame(qmk, ViaEffectCatalog.For(null, null));
         // Montech MKey PRO 75 (MK75DB, 362D:1701): 22 Effekte wie Keychron
-        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.ForVendor(0x362D));
+        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.For(0x362D, 12));
         Assert.HasCount(22, ViaEffectCatalog.Keychron.Keys);
+        // Keychron V3 mit alter Firmware (Protokoll 10): 13 Effekte
+        Assert.AreSame(ViaEffectCatalog.KeychronOld, ViaEffectCatalog.For(0x3434, 10));
+        Assert.HasCount(13, ViaEffectCatalog.KeychronOld.Keys);
+        Assert.AreEqual("rainbow_beacon", ViaEffectCatalog.KeychronOld.KeyOf(13));
         Assert.AreEqual((ushort)0x3233, ViaEffectCatalog.VendorIdFromDevicePath(@"\\?\HID#VID_3233&PID_0011&MI_01#8&30c5da4"));
         Assert.IsNull(ViaEffectCatalog.VendorIdFromDevicePath("kein Pfad"));
     }
@@ -347,17 +329,18 @@ public sealed class ViaTests
     [TestMethod]
     public void Mapper_UsesCatalogOfKeyboard()
     {
-        var breathing = new RgbProfile { Effect = EffectType.Breathing };
-        Assert.AreEqual((byte)2, ViaStateMapper.FromProfile(breathing, true, ViaEffectCatalog.Keychron).Effect);
-        Assert.AreEqual((byte)5, ViaStateMapper.FromProfile(breathing, true, ViaEffectCatalog.Qmk).Effect);
+        static byte Number(string effect, ViaEffectCatalog catalog) =>
+            ViaStateMapper.FromProfile(new RgbProfile { Effect = effect }, true, catalog).Effect;
 
-        var wave = new RgbProfile { Effect = EffectType.RainbowWave };
-        Assert.AreEqual((byte)13, ViaStateMapper.FromProfile(wave, true, ViaEffectCatalog.Qmk).Effect);
+        Assert.AreEqual((byte)2, Number(ViaEffects.Breathing, ViaEffectCatalog.Keychron));
+        Assert.AreEqual((byte)5, Number(ViaEffects.Breathing, ViaEffectCatalog.Qmk));
+        Assert.AreEqual((byte)5, Number(ViaEffects.CycleLeftRight, ViaEffectCatalog.Keychron));
+        Assert.AreEqual((byte)13, Number(ViaEffects.CycleLeftRight, ViaEffectCatalog.Qmk));
 
-        // Gewählter Effekt, den die Tastatur nicht kennt → automatischer Effekt
-        var splash = new RgbProfile { Effect = EffectType.Breathing, ViaEffect = "splash" };
-        Assert.AreEqual((byte)21, ViaStateMapper.FromProfile(splash, true, ViaEffectCatalog.Keychron).Effect);
-        Assert.AreEqual((byte)5, ViaStateMapper.FromProfile(splash, true, ViaEffectCatalog.Qmk).Effect);
+        // Effekt, den die Tastatur nicht kennt → ähnlicher einfacher Effekt
+        Assert.AreEqual((byte)14, Number("jellybean_raindrops", ViaEffectCatalog.Keychron));
+        Assert.AreEqual((byte)4, Number("jellybean_raindrops", ViaEffectCatalog.KeychronOld), "bunt → Farbzyklus");
+        Assert.AreEqual((byte)1, Number("solid_splash", ViaEffectCatalog.Qmk), "mit Farbe → Einfarbig");
     }
 
     [TestMethod]
@@ -365,53 +348,25 @@ public sealed class ViaTests
     {
         var json = """{ "Name": "Alt", "ViaEffect": 21 }""";
         var profile = System.Text.Json.JsonSerializer.Deserialize<RgbProfile>(json)!;
-        Assert.AreEqual("splash", profile.ViaEffect);
+        Assert.AreEqual("splash", profile.Effect);
 
         var roundTrip = System.Text.Json.JsonSerializer.Deserialize<RgbProfile>(System.Text.Json.JsonSerializer.Serialize(profile))!;
-        Assert.AreEqual("splash", roundTrip.ViaEffect);
+        Assert.AreEqual("splash", roundTrip.Effect);
 
-        Assert.IsNull(System.Text.Json.JsonSerializer.Deserialize<RgbProfile>("""{ "ViaEffect": 0 }""")!.ViaEffect, "0 = aus → automatisch");
-        Assert.IsNull(System.Text.Json.JsonSerializer.Deserialize<RgbProfile>("""{ "ViaEffect": null }""")!.ViaEffect);
+        Assert.AreEqual("solid_color", System.Text.Json.JsonSerializer.Deserialize<RgbProfile>("""{ "ViaEffect": 0 }""")!.Effect);
     }
 
     [TestMethod]
-    public void Limitation_NamesWhatViaCannotShow()
-    {
-        Assert.IsNull(ViaStateMapper.Limitation(new RgbProfile { Effect = EffectType.Breathing }));
-
-        var zones = new RgbProfile { Effect = EffectType.Zones, ZoneColors = [new RgbColor(0, 200, 120), RgbColor.White] };
-        StringAssert.Contains(ViaStateMapper.Limitation(zones), "Zonen");
-
-        var wasd = new RgbProfile { KeyColors = { ["W"] = new RgbColor(255, 0, 0) } };
-        StringAssert.Contains(ViaStateMapper.Limitation(wasd), "Einzeltastenfarben");
-
-        // Expliziter VIA-Effekt: Zonen spielen dann keine Rolle
-        Assert.IsNull(ViaStateMapper.Limitation(new RgbProfile { Effect = EffectType.Zones, ZoneColors = zones.ZoneColors, ViaEffect = "cycle_all" }));
-    }
-
-    [TestMethod]
-    public void DefaultProfiles_WorkOnAllViaKeyboards()
+    public void DefaultProfiles_WorkOnAllKeyboards()
     {
         var profiles = Lumikey.Core.Services.DefaultProfiles.Create();
         Assert.AreEqual(profiles.Count, profiles.Select(p => p.Name).Distinct().Count(), "Namen eindeutig");
-        foreach (var profile in profiles)
+        foreach (var catalog in new[] { ViaEffectCatalog.Keychron, ViaEffectCatalog.KeychronOld, ViaEffectCatalog.Qmk })
         {
-            Assert.IsTrue(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(profile), profile.Name);
+            foreach (var profile in profiles)
+            {
+                Assert.IsNotNull(catalog.NumberOf(profile.Effect), $"{profile.Name} auf {catalog.Name}");
+            }
         }
-
-        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(
-            new RgbProfile { Effect = EffectType.Zones, ZoneColors = [RgbColor.White, RgbColor.Black] }));
-        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(new RgbProfile { ViaEffect = "splash" }), "nur Keychron");
-        Assert.IsFalse(Lumikey.Core.Services.DefaultProfiles.WorksOnAllViaKeyboards(new RgbProfile { ViaEffect = "jellybean_raindrops" }), "nicht auf alter Keychron-Firmware");
-    }
-
-    [TestMethod]
-    public void DefaultProfiles_ReplaceKeepsIdsByPosition()
-    {
-        var old = Enumerable.Range(0, 6).Select(_ => new RgbProfile()).ToList();
-        var replaced = Lumikey.Core.Services.DefaultProfiles.ReplaceKeepingIds(old);
-        CollectionAssert.AreEqual(old.Select(p => p.Id).ToList(), replaced.Take(6).Select(p => p.Id).ToList());
-        Assert.AreEqual(10, replaced.Count);
-        Assert.AreEqual(10, replaced.Select(p => p.Id).Distinct().Count());
     }
 }

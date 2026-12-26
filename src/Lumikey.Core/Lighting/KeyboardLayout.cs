@@ -2,7 +2,6 @@ namespace Lumikey.Core.Lighting;
 
 /// <summary>
 /// Eine Taste im Vorschau-Layout. Position und Größe in Tasteneinheiten (1 = normale Taste).
-/// <see cref="Name"/> entspricht dem Namen von Windows.System.VirtualKey bzw. "OemNNN" für Sondertasten.
 /// </summary>
 public sealed record KeyDefinition(string Name, string Label, double X, double Y, double Width = 1, double Height = 1)
 {
@@ -10,7 +9,7 @@ public sealed record KeyDefinition(string Name, string Label, double X, double Y
     public double CenterY => Y + Height / 2;
 }
 
-/// <summary>Deutsches Tastaturlayout (ISO, ohne Ziffernblock) für Vorschau und Tastenauswahl.</summary>
+/// <summary>Deutsches Tastaturlayout (ISO, ohne Ziffernblock) für die Vorschau.</summary>
 public sealed class KeyboardLayout
 {
     private KeyboardLayout(IReadOnlyList<KeyDefinition> keys)
@@ -24,20 +23,9 @@ public sealed class KeyboardLayout
     public double Width { get; }
     public double Height { get; }
 
-    public KeyDefinition? Find(string name) =>
-        Keys.FirstOrDefault(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>Anzeigename einer Taste (z. B. "Leertaste"); unbekannte Namen werden unverändert zurückgegeben.</summary>
-    public string LabelFor(string name) => Find(name)?.Label switch
-    {
-        null => name,
-        "" => name,
-        var label => label,
-    };
-
     /// <summary>LED-Kontexte für die Vorschau: Mittelpunkt jeder Taste, normiert auf 0..1.</summary>
     public IReadOnlyList<LampContext> ToLampContexts() =>
-        Keys.Select(k => new LampContext(k.CenterX / Width, k.CenterY / Height, k.Name)).ToList();
+        Keys.Select(k => new LampContext(k.CenterX / Width, k.CenterY / Height)).ToList();
 
     public static KeyboardLayout GermanTkl { get; } = new(BuildGermanTkl());
 

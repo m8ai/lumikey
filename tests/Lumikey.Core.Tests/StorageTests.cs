@@ -43,17 +43,17 @@ public sealed class StorageTests
         var store = new LumikeyStore(_dir);
         store.Load();
         var profile = new ProfileService(store).Create("Mein Profil");
-        profile.Effect = EffectType.Zones;
-        profile.ZoneColors = [new(1, 2, 3), new(4, 5, 6)];
-        profile.KeyColors["Escape"] = new RgbColor(255, 0, 0);
+        profile.Effect = "cycle_spiral";
+        profile.Color = new RgbColor(1, 2, 3);
         profile.Speed = 2.5;
         profile.Brightness = 40;
 
         var registry = new KeyboardRegistry(store);
-        var keyboard = registry.Register("{abc}", "Testtastatur", supportsRgb: true);
+        var keyboard = registry.Register("{abc}", "Testtastatur");
         keyboard.Nickname = "Büro";
         keyboard.ProfileId = profile.Id;
         keyboard.LightingEnabled = false;
+        keyboard.ViaProtocolVersion = 10;
         store.Save();
 
         Assert.IsTrue(File.Exists(Path.Combine(_dir, LumikeyStore.ProfilesFileName)));
@@ -66,9 +66,8 @@ public sealed class StorageTests
 
         var p = reloaded.Profiles.Single(x => x.Id == profile.Id);
         Assert.AreEqual("Mein Profil", p.Name);
-        Assert.AreEqual(EffectType.Zones, p.Effect);
-        CollectionAssert.AreEqual(new[] { new RgbColor(1, 2, 3), new RgbColor(4, 5, 6) }, p.ZoneColors);
-        Assert.AreEqual(new RgbColor(255, 0, 0), p.KeyColors["escape"], "Tastennamen ohne Groß-/Kleinschreibung");
+        Assert.AreEqual("cycle_spiral", p.Effect);
+        Assert.AreEqual(new RgbColor(1, 2, 3), p.Color);
         Assert.AreEqual(2.5, p.Speed);
         Assert.AreEqual(40, p.Brightness);
 
@@ -76,7 +75,8 @@ public sealed class StorageTests
         Assert.AreEqual("Büro", k.DisplayName);
         Assert.AreEqual(profile.Id, k.ProfileId);
         Assert.IsFalse(k.LightingEnabled);
-        Assert.IsTrue(k.SupportsRgb);
+        Assert.IsTrue(k.SupportsVia);
+        Assert.AreEqual(10, k.ViaProtocolVersion);
     }
 
     [TestMethod]
@@ -87,7 +87,7 @@ public sealed class StorageTests
         store.Save();
 
         var json = File.ReadAllText(store.ProfilesPath);
-        StringAssert.Contains(json, "\"Effect\": \"Static\"");
+        StringAssert.Contains(json, "\"ViaEffect\": \"solid_color\"");
         StringAssert.Contains(json, "\"PrimaryColor\": \"#");
         StringAssert.Contains(json, "Eisblau");
     }
@@ -111,13 +111,12 @@ public sealed class StorageTests
         var id = Guid.NewGuid();
         File.WriteAllText(Path.Combine(_dir, LumikeyStore.ProfilesFileName), $$"""
             [
-              { "Id": "{{id}}", "Name": "  ", "Speed": 99, "Brightness": -5, "PrimaryColor": "#f00",
-                "KeyColors": { "w": "#00FF00", "W": "#0000FF" } },
+              { "Id": "{{id}}", "Name": "  ", "Speed": 99, "Brightness": -5, "PrimaryColor": "#f00", "ViaEffect": "gibt_es_nicht" },
               { "Id": "{{id}}", "Name": "Doppelt" }
             ]
             """);
-        File.WriteAllText(Path.Combine(_dir, LumikeyStore.SettingsFileName), """{ "DefaultProfileId": "00000000-0000-0000-0000-000000000001", "FramesPerSecond": 500 }""");
-        File.WriteAllText(Path.Combine(_dir, LumikeyStore.KeyboardsFileName), """[ { "Key": "k1", "ProfileId": "00000000-0000-0000-0000-000000000002" }, { "Key": "" } ]""");
+        File.WriteAllText(Path.Combine(_dir, LumikeyStore.SettingsFileName), """{ "DefaultProfileId": "00000000-0000-0000-0000-000000000001" }""");
+        File.WriteAllText(Path.Combine(_dir, LumikeyStore.KeyboardsFileName), """[ { "Key": "k1", "SupportsVia": true, "ProfileId": "00000000-0000-0000-0000-000000000002" }, { "Key": "" } ]""");
 
         var store = new LumikeyStore(_dir);
         store.Load();
@@ -127,13 +126,53 @@ public sealed class StorageTests
         Assert.AreEqual("Unbenanntes Profil", first.Name);
         Assert.AreEqual(RgbProfile.MaxSpeed, first.Speed);
         Assert.AreEqual(0, first.Brightness);
-        Assert.AreEqual(new RgbColor(255, 0, 0), first.PrimaryColor);
-        Assert.AreEqual(1, first.KeyColors.Count);
+        Assert.AreEqual(new RgbColor(255, 0, 0), first.Color);
+        Assert.AreEqual("solid_color", first.Effect, "unbekannter Effekt → Einfarbig");
         Assert.AreNotEqual(store.Profiles[0].Id, store.Profiles[1].Id, "doppelte IDs werden neu vergeben");
         Assert.AreEqual(store.Profiles[0].Id, store.Settings.DefaultProfileId, "ungültiges Standardprofil wird ersetzt");
-        Assert.AreEqual(60, store.Settings.FramesPerSecond);
         Assert.AreEqual(1, store.Keyboards.Count, "Einträge ohne Schlüssel werden verworfen");
         Assert.IsNull(store.Keyboards[0].ProfileId, "Verweis auf fehlendes Profil wird entfernt");
+    }
+
+    [TestMethod]
+    public void OldFiles_AreConvertedOnLoad()
+    {
+        // So sahen die Dateien bis v1.0.12 aus.
+        File.WriteAllText(Path.Combine(_dir, LumikeyStore.ProfilesFileName), """
+            [
+              { "Name": "Atmen", "Effect": "Breathing", "PrimaryColor": "#FF0000", "SecondaryColor": "#000000", "Speed": 1.7, "ZoneColors": [], "KeyColors": {}, "ViaEffect": null },
+              { "Name": "Welle", "Effect": "RainbowWave", "ViaEffect": null },
+              { "Name": "Zyklus", "Effect": "SpectrumCycle", "ViaEffect": null },
+              { "Name": "Gewählt", "Effect": "SpectrumCycle", "ViaEffect": "jellybean_raindrops" },
+              { "Name": "Weiß", "Effect": "Static", "PrimaryColor": "#FFFFFF", "KeyColors": { "W": "#00FF00" }, "ViaEffect": null },
+              { "Name": "Zonen", "Effect": "Zones", "PrimaryColor": "#FFFFFF", "ZoneColors": [ "#00FF00", "#0000FF" ] },
+              { "Name": "Ohne VIA-Feld", "Effect": "Breathing" }
+            ]
+            """);
+        File.WriteAllText(Path.Combine(_dir, LumikeyStore.SettingsFileName), """{ "FramesPerSecond": 30, "CloseToTray": false }""");
+        File.WriteAllText(Path.Combine(_dir, LumikeyStore.KeyboardsFileName), """
+            [ { "Key": "v3", "DeviceName": "Keychron V3", "SupportsRgb": false, "SupportsVia": true },
+              { "Key": "rx", "DeviceName": "USB Receiver", "SupportsRgb": false, "SupportsVia": false } ]
+            """);
+
+        var store = new LumikeyStore(_dir);
+        store.Load();
+        Assert.AreEqual(0, store.LoadWarnings.Count);
+        CollectionAssert.AreEqual(
+            new[] { "breathing", "cycle_left_right", "cycle_all", "jellybean_raindrops", "solid_color", "solid_color", "breathing" },
+            store.Profiles.Select(p => p.Effect).ToArray());
+        Assert.AreEqual(new RgbColor(255, 0, 0), store.Profiles[0].Color);
+        Assert.AreEqual(1.7, store.Profiles[0].Speed);
+        Assert.AreEqual(new RgbColor(0, 255, 0), store.Profiles[5].Color, "erste Zonenfarbe, wie bisher auf der Tastatur");
+        Assert.IsFalse(store.Settings.CloseToTray);
+        Assert.AreEqual("Keychron V3", store.Keyboards.Single().DeviceName, "nicht steuerbare Einträge entfallen");
+
+        store.Save();
+        var json = File.ReadAllText(store.ProfilesPath);
+        Assert.IsFalse(json.Contains("\"Effect\"") || json.Contains("ZoneColors") || json.Contains("KeyColors"));
+        var again = new LumikeyStore(_dir);
+        again.Load();
+        CollectionAssert.AreEqual(store.Profiles.Select(p => p.Effect).ToArray(), again.Profiles.Select(p => p.Effect).ToArray());
     }
 
     [TestMethod]

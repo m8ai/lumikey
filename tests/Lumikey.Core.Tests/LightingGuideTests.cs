@@ -94,14 +94,14 @@ public sealed class LightingGuideTests
     {
         var store = NewStore();
         var library = new GuideLibrary(store);
-        var keyboard = new KeyboardRegistry(store).Register("{k5}", "K5 RGB", false, 0x1C6C, 0xC00C);
+        var keyboard = new KeyboardRegistry(store).Register("{k5}", "K5 RGB", 0x1C6C, 0xC00C);
 
         Assert.AreEqual(LightingGuides.CherryK5V2Id, library.ForKeyboard(keyboard)?.Id);
 
         keyboard.GuideId = LightingGuides.Akko5087SId;
         Assert.AreEqual(LightingGuides.Akko5087SId, library.ForKeyboard(keyboard)?.Id);
 
-        var unknown = new KeyboardRegistry(store).Register("{x}", "Irgendwas", false);
+        var unknown = new KeyboardRegistry(store).Register("{x}", "Irgendwas");
         Assert.IsNull(library.ForKeyboard(unknown));
     }
 
@@ -114,7 +114,7 @@ public sealed class LightingGuideTests
         library.Save(LightingGuides.KeychronV3Id, "x", "y", "# Test\nFn + Z | Etwas");
         var custom = library.CreateCustom("Logitech", "G915");
         library.Save(custom, " Logitech ", " G915 TKL ", "# Ein/Aus\nFn + F5 | Licht");
-        var keyboard = new KeyboardRegistry(store).Register("{g}", "G915", false);
+        var keyboard = new KeyboardRegistry(store).Register("{g}", "G915");
         keyboard.GuideId = custom;
         store.Save();
 
@@ -150,7 +150,7 @@ public sealed class LightingGuideTests
     public void Load_MovesOldPerKeyboardGuideIntoLibrary()
     {
         // So hat v1.0.5 eine eigene Anleitung gespeichert.
-        var old = new[] { new { Key = "{k5}", DeviceName = "K5 RGB", LightingGuide = "# Alt\nFn + X | Y" } };
+        var old = new[] { new { Key = "{k5}", DeviceName = "K5 RGB", SupportsVia = true, LightingGuide = "# Alt\nFn + X | Y" } };
         File.WriteAllText(Path.Combine(_dir, LumikeyStore.KeyboardsFileName), JsonSerializer.Serialize(old));
 
         var store = NewStore();

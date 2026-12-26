@@ -109,7 +109,6 @@ public sealed class LumikeyStore
             }
         }
 
-        Settings.Normalize();
         if (Settings.DefaultProfileId is not { } id || Profiles.All(p => p.Id != id))
         {
             Settings.DefaultProfileId = Profiles[0].Id;
@@ -136,6 +135,9 @@ public sealed class LumikeyStore
                 keyboard.ProfileId = null;
             }
         }
+
+        // Bis v1.0.12 standen auch nicht steuerbare Tastaturen in der Liste (z. B. Funkempfänger).
+        Keyboards.RemoveAll(k => !k.SupportsVia);
     }
 
     private void Note(string? backupPath, string fileName)
