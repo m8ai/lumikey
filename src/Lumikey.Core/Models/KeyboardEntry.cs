@@ -11,7 +11,7 @@ public sealed class KeyboardEntry
     /// <summary>Gerätename, wie Windows ihn meldet.</summary>
     public string DeviceName { get; set; } = "";
 
-    /// <summary>Eigener Anzeigename (optional).</summary>
+    /// <summary>Eigener Anzeigename aus älteren Versionen (seit v1.1.3 nicht mehr in der Oberfläche änderbar).</summary>
     public string? Nickname { get; set; }
 
     /// <summary>Beleuchtung über das VIA-Protokoll steuerbar. Einträge ohne VIA (aus älteren Versionen) entfallen beim Laden.</summary>

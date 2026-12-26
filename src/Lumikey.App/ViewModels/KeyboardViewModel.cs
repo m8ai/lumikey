@@ -20,7 +20,7 @@ public sealed class ProfileChoice(Guid id, string name) : ObservableObject
     }
 }
 
-/// <summary>Auswahl im Feld „Tastenkürzel-Anleitung“. Id "" = automatisch.</summary>
+/// <summary>Auswahl im Feld „RGB Shortcuts“. Id "" = automatisch.</summary>
 public sealed class GuideChoice(string id, string name) : ObservableObject
 {
     private string _name = name;
@@ -94,22 +94,6 @@ public sealed class KeyboardViewModel : ObservableObject
     public string DisplayName => Entry.DisplayName;
     public string DeviceName => Entry.DeviceName;
 
-    public string? Nickname
-    {
-        get => Entry.Nickname;
-        set
-        {
-            var trimmed = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-            if (Entry.Nickname != trimmed)
-            {
-                Entry.Nickname = trimmed;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(DisplayName));
-                _changed(this);
-            }
-        }
-    }
-
     public bool LightingEnabled
     {
         get => Entry.LightingEnabled;
@@ -159,7 +143,7 @@ public sealed class KeyboardViewModel : ObservableObject
     /// <summary>Wird gesetzt, sobald die Anleitungs-Bibliothek bekannt ist.</summary>
     public GuideLibrary? Guides { get; set; }
 
-    /// <summary>Für die Auswahl „Tastenkürzel-Anleitung“: leer = automatisch nach USB-Kennung.</summary>
+    /// <summary>Für die Auswahl „RGB Shortcuts“: leer = automatisch nach USB-Kennung.</summary>
     public string GuideChoiceId
     {
         get => Entry.GuideId ?? "";
@@ -184,7 +168,7 @@ public sealed class KeyboardViewModel : ObservableObject
         ({ } g, _) => g.DisplayName,
     };
 
-    public string GuideButtonText => Guide is null ? "⌨ Tastenkürzel-Anleitungen" : "⌨ Tastenkürzel anzeigen";
+    public string GuideButtonText => Guide is null ? "⌨ Alle RGB Shortcuts" : "⌨ RGB Shortcuts anzeigen";
 
     public void NotifyGuide()
     {

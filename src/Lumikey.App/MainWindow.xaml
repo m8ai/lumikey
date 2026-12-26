@@ -68,7 +68,7 @@
                         <TextBlock TextWrapping="Wrap">
                             Keine steuerbare Tastatur angeschlossen. Lumikey steuert Tastaturen über VIA,
                             und zwar nur per USB-Kabel (nicht per Bluetooth oder Funk). Für alle anderen
-                            findest du die Tastenkürzel im Reiter „Tastenkürzel“.
+                            findest du die Tastenkürzel im Reiter „RGB Shortcuts“.
                         </TextBlock>
                     </Border>
 
@@ -93,9 +93,7 @@
                     <StackPanel DataContext="{Binding SelectedKeyboard}" Margin="0,0,8,0"
                                 Visibility="{Binding DataContext.HasSelectedKeyboard, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                         <Separator Margin="0,10" />
-                        <TextBlock Text="Anzeigename" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Text="{Binding Nickname, UpdateSourceTrigger=LostFocus}" ToolTip="Eigener Name für diese Tastatur (leer = Gerätename)" />
-                        <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" FontSize="12">
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12">
                             <Run Text="Gerät:" /> <Run Text="{Binding DeviceName, Mode=OneWay}" /><LineBreak /><Run Text="Hardware:" /> <Run Text="{Binding HardwareId, Mode=OneWay}" /><LineBreak /><Run Text="Steuerung:" /> <Run Text="{Binding ControlText, Mode=OneWay}" />
                         </TextBlock>
 
@@ -110,7 +108,7 @@
                                     Command="{Binding DataContext.SaveToKeyboardCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     ToolTip="Schreibt die aktuelle Beleuchtung in den Speicher der Tastatur, sodass sie auch ohne Lumikey und nach dem Ausstecken erhalten bleibt" />
                         </StackPanel>
-                        <TextBlock Text="Tastenkürzel-Anleitung" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="RGB Shortcuts" Style="{StaticResource FieldLabel}" />
                         <ComboBox ItemsSource="{Binding DataContext.GuideChoices, RelativeSource={RelativeSource AncestorType=Window}}"
                                   DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding GuideChoiceId}"
                                   ToolTip="Welche Anleitung zu dieser Tastatur gehört. „Automatisch“ erkennt bekannte Modelle an der USB-Kennung." />
@@ -244,7 +242,7 @@
         </Grid>
             </TabItem>
 
-            <TabItem Header="⌨ Tastenkürzel">
+            <TabItem Header="⌨ RGB Shortcuts">
                 <Grid Margin="0,10,0,0" DataContext="{Binding Guides}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="330" />
@@ -256,8 +254,6 @@
                     <Border Style="{StaticResource Card}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="Anleitungen" Style="{StaticResource SectionTitle}" />
-                            <TextBox DockPanel.Dock="Top" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"
-                                     ToolTip="Nach Hersteller, Modell, Artikelnummer oder Tastatur suchen" />
                             <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                                 <Button Content="＋ Eigene Anleitung" Command="{Binding NewCommand}" HorizontalAlignment="Stretch"
                                         ToolTip="Anleitung für ein weiteres Tastaturmodell anlegen, z. B. aus dessen Handbuch" />

@@ -439,13 +439,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private KeyboardViewModel CreateKeyboard(Lumikey.Core.Models.KeyboardEntry entry) =>
         new(entry, OnKeyboardChanged) { Guides = _guideLibrary };
 
-    /// <summary>Reiter „Tastenkürzel“.</summary>
+    /// <summary>Reiter „RGB Shortcuts“.</summary>
     public GuidesViewModel Guides { get; }
 
     /// <summary>Auswahl der Anleitung bei einer Tastatur. Id "" = automatisch.</summary>
     public ObservableCollection<GuideChoice> GuideChoices { get; } = [];
 
-    /// <summary>0 = Beleuchtung, 1 = Tastenkürzel.</summary>
+    /// <summary>0 = Beleuchtung, 1 = RGB Shortcuts.</summary>
     public int SelectedTabIndex
     {
         get => _selectedTabIndex;

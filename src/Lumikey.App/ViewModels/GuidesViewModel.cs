@@ -70,20 +70,15 @@ public sealed class GuideItemViewModel(GuideInfo info) : ObservableObject
     public string Group => IsConnected ? "Angeschlossen" : Manufacturer;
 
     public string ListName => IsConnected ? Info.DisplayName : Model;
-
-    public bool Matches(string search) =>
-        string.IsNullOrWhiteSpace(search)
-        || $"{Manufacturer} {Model} {Info.PartNumbers} {UsedBy}".Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase);
 }
 
-/// <summary>Reiter „Tastenkürzel“: Bibliothek aller Anleitungen mit Anzeige als Karten und Bearbeiten.</summary>
+/// <summary>Reiter „RGB Shortcuts“: Bibliothek aller Anleitungen mit Anzeige als Karten und Bearbeiten.</summary>
 public sealed class GuidesViewModel : ObservableObject
 {
     private readonly GuideLibrary _library;
     private readonly Func<IReadOnlyList<KeyboardViewModel>> _keyboards;
     private readonly Action _changed;
     private GuideItemViewModel? _selected;
-    private string _searchText = "";
     private bool _isEditing;
     private string _editManufacturer = "";
     private string _editModel = "";
@@ -98,7 +93,6 @@ public sealed class GuidesViewModel : ObservableObject
         View = CollectionViewSource.GetDefaultView(Items);
         View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(GuideItemViewModel.Group)));
         View.SortDescriptions.Add(new SortDescription(nameof(GuideItemViewModel.Order), ListSortDirection.Ascending));
-        View.Filter = o => o is GuideItemViewModel item && item.Matches(SearchText);
 
         NewCommand = new RelayCommand(NewGuide);
         EditCommand = new RelayCommand(StartEdit, () => Selected is not null && !IsEditing);
@@ -121,18 +115,6 @@ public sealed class GuidesViewModel : ObservableObject
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand ResetCommand { get; }
-
-    public string SearchText
-    {
-        get => _searchText;
-        set
-        {
-            if (Set(ref _searchText, value))
-            {
-                View.Refresh();
-            }
-        }
-    }
 
     public GuideItemViewModel? Selected
     {
@@ -200,7 +182,6 @@ public sealed class GuidesViewModel : ObservableObject
     /// <summary>Wählt eine Anleitung aus (z. B. vom Knopf bei einer Tastatur).</summary>
     public void Select(string? id)
     {
-        SearchText = "";
         Selected = Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase)) ?? Selected;
     }
 
@@ -322,7 +303,7 @@ public sealed class GuidesViewModel : ObservableObject
         var question = item.Info.IsCustom
             ? $"Die Anleitung „{item.Info.DisplayName}“ wird gelöscht. Fortfahren?"
             : $"Deine Änderungen an „{item.Info.DisplayName}“ werden verworfen und die mitgelieferte Anleitung wiederhergestellt. Fortfahren?";
-        if (MessageBox.Show(question, "Tastenkürzel", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(question, "RGB Shortcuts", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }

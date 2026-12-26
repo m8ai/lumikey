@@ -25,7 +25,7 @@ public sealed class DetectedKeyboard
 /// <summary>
 /// Findet angeschlossene Tastaturen mit VIA-Schnittstelle über die Windows-Geräteverwaltung.
 /// Schlüssel ist die Container-ID des physischen Geräts. Von allen anderen Tastaturen wird nur die USB-Kennung gemeldet,
-/// damit der Reiter „Tastenkürzel“ ihre Anleitung als angeschlossen markieren kann.
+/// damit der Reiter „RGB Shortcuts“ ihre Anleitung als angeschlossen markieren kann.
 /// </summary>
 public sealed class KeyboardDiscovery : IDisposable
 {

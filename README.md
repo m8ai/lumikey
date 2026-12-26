@@ -7,12 +7,12 @@ Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziel
 
 ## Funktionen
 
-- **Übersicht der Tastaturen**: Zeigt alle Tastaturen, die Lumikey steuern kann, mit Status, Hardware-ID und eigenem Anzeigenamen. Ein blauer Punkt hinter dem Namen markiert angeschlossene Tastaturen. Andere Geräte (z. B. Funkempfänger) erscheinen nicht. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
+- **Übersicht der Tastaturen**: Zeigt alle Tastaturen, die Lumikey steuern kann, mit Status und Hardware-ID. Ein blauer Punkt hinter dem Namen markiert angeschlossene Tastaturen. Andere Geräte (z. B. Funkempfänger) erscheinen nicht. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
 - **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen, am schnellsten per Doppelklick auf das Profil.
 - **Farben & Effekte**: Zur Wahl stehen genau die Effekte, die die ausgewählte Tastatur kennt. Dazu Farbe, Helligkeit und Geschwindigkeit. Eine Vorschau zeigt ungefähr, wie es aussieht.
 - **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
 - **Infobereich (Tray)**: Lumikey läuft als Symbol im Infobereich der Taskleiste weiter, wenn du das Fenster schließt. Die Beleuchtung bleibt dadurch aktiv. Siehe [Im Infobereich weiterlaufen](#im-infobereich-weiterlaufen).
-- **Tastenkürzel** (eigener Reiter): Anleitungen, mit welchen Fn-Tasten du die Beleuchtung direkt an der Tastatur bedienst. Mitgeliefert für acht Modelle, weitere lassen sich selbst anlegen.
+- **RGB Shortcuts** (eigener Reiter): Anleitungen, mit welchen Fn-Tasten du die Beleuchtung direkt an der Tastatur bedienst. Mitgeliefert für acht Modelle, weitere lassen sich selbst anlegen.
 
 ## Unterstützte Tastaturen
 
@@ -29,9 +29,9 @@ Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe
 - Welche Effekte es gibt und welche Nummer sie haben, hängt von der Firmware ab. Lumikey erkennt das an der USB-Herstellerkennung: Keychron und Montech MKey PRO haben 22 Effekte, alle anderen (z. B. Ducky ProjectD) die QMK-Standardliste mit 30 Effekten. Profile speichern den Effekt als Namen, daher sieht dasselbe Profil auf allen Tastaturen gleich aus. Kennt eine Tastatur den Effekt nicht, zeigt sie „Einfarbig“ oder „Farbzyklus“; der Profil-Editor weist darauf hin.
 - Ältere Firmware mit VIA-Protokoll 10 (z. B. Keychron V3 im Auslieferungszustand) wird ebenfalls unterstützt. Sie kennt nur die ersten 13 Effekte und nur vier Geschwindigkeitsstufen. Lumikey rechnet die Geschwindigkeit entsprechend um. Welches Protokoll deine Tastatur spricht, steht in den Details unter „Steuerung“.
 
-### Alle anderen Tastaturen: Reiter „Tastenkürzel“
+### Alle anderen Tastaturen: Reiter „RGB Shortcuts“
 
-Viele Tastaturen bedient man direkt mit Fn-Tastenkombinationen. Der Reiter **„Tastenkürzel“** sammelt diese Anleitungen: links die Bibliothek nach Hersteller (mit Suche), rechts die Anleitung als Karten nach Themen (Ein/Aus, Effekte, Helligkeit und Tempo, Farbe, Sonstiges).
+Viele Tastaturen bedient man direkt mit Fn-Tastenkombinationen. Der Reiter **„RGB Shortcuts“** sammelt diese Anleitungen: links die Bibliothek nach Hersteller, rechts die Anleitung als Karten nach Themen (Ein/Aus, Effekte, Helligkeit und Tempo, Farbe, Sonstiges).
 
 Mitgeliefert, aus den Handbüchern der Hersteller:
 
@@ -45,9 +45,9 @@ Mitgeliefert, aus den Handbüchern der Hersteller:
 | Keychron | V3 | – (QMK-Standardbelegung) | 3434:0333 |
 | Montech | MKey PRO 75 | MK75DB, MK75DY, MK75FB, MK75FY | 362D:1701, 362D:1700 |
 
-- Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„Tastenkürzel-Anleitung“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung.
+- Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„RGB Shortcuts“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung.
 - Ein blauer Punkt markiert die Anleitung angeschlossener Tastaturen, sie steht ganz oben. Das klappt auch bei nicht steuerbaren Modellen, deren USB-Kennung Lumikey kennt (Akko 5087S RGB, Cherry K5V2).
-- Der Knopf **„Tastenkürzel anzeigen“** springt direkt zur Anleitung.
+- Der Knopf **„RGB Shortcuts anzeigen“** springt direkt zur Anleitung.
 - **Bearbeiten** ändert eine Anleitung, **＋ Eigene Anleitung** legt eine für ein weiteres Modell an. Eine Zeile pro Eintrag: `# Überschrift` beginnt eine Karte, `Fn + Taste | Was passiert` ist ein Tastenkürzel, alles andere ein Hinweis.
 - Geänderte mitgelieferte Anleitungen lassen sich mit **„Änderungen verwerfen“** zurücksetzen.
 
@@ -115,7 +115,7 @@ Alle Daten liegen als lesbare JSON-Dateien **im selben Ordner wie die `Lumikey.e
 | Datei | Inhalt |
 | --- | --- |
 | `lumikey-profile.json` | Alle RGB-Profile (Effekt, Farbe, Helligkeit, Geschwindigkeit) |
-| `lumikey-tastaturen.json` | Bekannte Tastaturen, Anzeigenamen, USB-Kennung, zugewiesene Profile und Anleitungen, Ein/Aus, VIA-Version |
+| `lumikey-tastaturen.json` | Bekannte Tastaturen, USB-Kennung, zugewiesene Profile und Anleitungen, Ein/Aus, VIA-Version |
 | `lumikey-anleitungen.json` | Eigene und geänderte Tastenkürzel-Anleitungen (entsteht beim ersten Speichern) |
 | `lumikey-einstellungen.json` | Standardprofil, Verhalten im Infobereich |
 
