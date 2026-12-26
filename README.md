@@ -20,14 +20,14 @@ Lumikey steuert die Beleuchtung auf zwei Wegen:
 
 ### 1. VIA (QMK-Firmware, z. B. Keychron)
 
-Tastaturen mit VIA-fähiger QMK-Firmware werden direkt über ihre „Raw HID“-Schnittstelle angesprochen. Dazu gehören Keychron Q, V, K Pro und K Max, Ducky ProjectD sowie viele andere.
+Tastaturen mit VIA-fähiger QMK-Firmware werden direkt über ihre „Raw HID“-Schnittstelle angesprochen. Dazu gehören Keychron Q, V, K Pro und K Max, Montech MKey PRO, Ducky ProjectD sowie viele andere.
 Die Tastatur berechnet die Effekte selbst. Lumikey überträgt nur Effekt, Farbe, Helligkeit und Geschwindigkeit.
 
 - **Nur per USB-Kabel.** Im Bluetooth- oder 2,4-GHz-Funkmodus ist VIA nicht erreichbar.
 - Im Profil-Editor wählst du unter **„Effekt auf VIA-Tastaturen“** entweder *Automatisch* (passend zum Lumikey-Effekt) oder direkt einen der Firmware-Effekte, z. B. Splash, Digitaler Regen oder Reaktiv.
 - Einzeltastenfarben, Farbverlauf und Zonen kennt das VIA-Protokoll nicht. Auf VIA-Tastaturen wird dafür die erste Farbe des Profils einfarbig verwendet.
 - Änderungen gelten sofort, sind aber nur vorübergehend. Mit **„Dauerhaft in Tastatur speichern“** landen sie im Speicher der Tastatur und bleiben auch ohne Lumikey und nach dem Ausstecken erhalten.
-- Welche Nummer ein Effekt hat, hängt von der Firmware ab. Lumikey erkennt den Hersteller am USB-Gerät: Für Keychron gilt die Keychron-Effektliste, für alle anderen (z. B. Ducky ProjectD) die QMK-Standardliste mit 30 Effekten. Profile speichern den Effekt als Namen, daher sieht dasselbe Profil auf beiden Tastaturen gleich aus. Kennt eine Tastatur den gewählten Effekt nicht, verwendet Lumikey den automatischen.
+- Welche Nummer ein Effekt hat, hängt von der Firmware ab. Lumikey erkennt den Hersteller am USB-Gerät: Für Keychron und Montech MKey PRO (z. B. MK75DB) gilt die Keychron-Effektliste mit 22 Effekten, für alle anderen (z. B. Ducky ProjectD) die QMK-Standardliste mit 30 Effekten. Profile speichern den Effekt als Namen, daher sieht dasselbe Profil auf allen diesen Tastaturen gleich aus. Kennt eine Tastatur den gewählten Effekt nicht, verwendet Lumikey den automatischen.
 - Ältere Firmware mit VIA-Protokoll 10 (z. B. Keychron V3 im Auslieferungszustand) wird ebenfalls unterstützt. Sie kennt meist weniger Effekte (bei der V3: 1–13) und nur vier Geschwindigkeitsstufen. Lumikey rechnet die Geschwindigkeit entsprechend um. Welches Protokoll deine Tastatur spricht, steht in den Details unter „Steuerung“.
 
 ### 2. Windows „Dynamische Beleuchtung“

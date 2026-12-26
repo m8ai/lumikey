@@ -102,7 +102,7 @@ public sealed class ViaEffectCatalog
 
     public string? KeyOf(int number) => number >= 1 && number <= Keys.Count ? Keys[number - 1] : null;
 
-    /// <summary>Standard-Firmware von Keychron (Q-, V-, K-Pro-Serie).</summary>
+    /// <summary>Standard-Firmware von Keychron (Q-, V-, K-Pro-Serie) und darauf aufbauende, z. B. Montech MKey PRO (22 Effekte).</summary>
     public static ViaEffectCatalog Keychron { get; } = new("Keychron",
     [
         ViaEffects.SolidColor, ViaEffects.Breathing, "band_spiral_val", ViaEffects.CycleAll, ViaEffects.CycleLeftRight,
@@ -120,8 +120,11 @@ public sealed class ViaEffectCatalog
         .TakeWhile(key => key != "typing_heatmap")
         .ToList());
 
-    /// <summary>Katalog anhand der USB-Hersteller-ID (Keychron: 0x3434, sonst QMK-Standard).</summary>
-    public static ViaEffectCatalog ForVendor(ushort vendorId) => vendorId == 0x3434 ? Keychron : Qmk;
+    /// <summary>
+    /// Katalog anhand der USB-Hersteller-ID. 0x3434 = Keychron; 0x362D = Montech MKey PRO (z. B. MK75DB),
+    /// deren Firmware dieselbe Effektliste hat. Alle anderen: QMK-Standard.
+    /// </summary>
+    public static ViaEffectCatalog ForVendor(ushort vendorId) => vendorId is 0x3434 or 0x362D ? Keychron : Qmk;
 
     /// <summary>Liest die Hersteller-ID aus einem Windows-Gerätepfad ("...VID_3434&amp;PID_...").</summary>
     public static ushort? VendorIdFromDevicePath(string devicePath)

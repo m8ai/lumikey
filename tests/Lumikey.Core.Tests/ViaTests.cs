@@ -337,6 +337,9 @@ public sealed class ViaTests
 
         Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.ForVendor(0x3434));
         Assert.AreSame(ViaEffectCatalog.Qmk, ViaEffectCatalog.ForVendor(0x3233));
+        // Montech MKey PRO 75 (MK75DB, 362D:1701): 22 Effekte wie Keychron
+        Assert.AreSame(ViaEffectCatalog.Keychron, ViaEffectCatalog.ForVendor(0x362D));
+        Assert.HasCount(22, ViaEffectCatalog.Keychron.Keys);
         Assert.AreEqual((ushort)0x3233, ViaEffectCatalog.VendorIdFromDevicePath(@"\\?\HID#VID_3233&PID_0011&MI_01#8&30c5da4"));
         Assert.IsNull(ViaEffectCatalog.VendorIdFromDevicePath("kein Pfad"));
     }

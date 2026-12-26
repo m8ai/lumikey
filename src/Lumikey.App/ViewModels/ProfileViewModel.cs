@@ -31,13 +31,13 @@ public sealed class ProfileViewModel : ObservableObject
         .. ViaEffects.All.Select(e => new ViaEffectOption(e.Key, e.Name + AvailabilityNote(e.Key))),
     ];
 
-    /// <summary>Welche Tastaturen den Effekt kennen (Keychron-Firmware bzw. QMK-Standard wie Ducky ProjectD).</summary>
+    /// <summary>Welche Tastaturen den Effekt kennen (Keychron-Firmware, auch Montech MKey PRO, bzw. QMK-Standard wie Ducky ProjectD).</summary>
     private static string AvailabilityNote(string key) =>
         (ViaEffectCatalog.Keychron.NumberOf(key) is not null, ViaEffectCatalog.Qmk.NumberOf(key) is not null) switch
         {
             (true, true) => "",
-            (true, false) => " (nur Keychron)",
-            (false, true) => " (nicht Keychron)",
+            (true, false) => " (nur Keychron, Montech)",
+            (false, true) => " (nicht Keychron, Montech)",
             _ => " (nur manche QMK-Tastaturen)",
         };
 
