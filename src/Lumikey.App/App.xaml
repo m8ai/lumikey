@@ -22,6 +22,23 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,12,0,6" />
         </Style>
+        <!-- Blauer Punkt hinter angeschlossenen Tastaturen -->
+        <Style x:Key="ConnectedDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Margin" Value="7,2,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ToolTip" Value="Gerade angeschlossen" />
+            <Setter Property="Fill" Value="#3D7BFF" />
+            <Setter Property="Visibility" Value="{Binding IsConnected, Converter={StaticResource BoolToVis}}" />
+            <Style.Triggers>
+                <!-- Heller Rand, damit der Punkt auf der blauen Auswahl sichtbar bleibt -->
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Stroke" Value="White" />
+                    <Setter Property="StrokeThickness" Value="1.5" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="Muted" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />

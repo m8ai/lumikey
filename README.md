@@ -37,7 +37,7 @@ Mitgeliefert, aus den Handbüchern der Hersteller:
 
 | Hersteller | Modell | Artikelnummer | Automatisch erkannt (USB) |
 | --- | --- | --- | --- |
-| Akko | 5087S RGB | 5087S RGB (kabelgebunden) | – |
+| Akko | 5087S RGB | 5087S RGB (kabelgebunden) | 3151:4003 |
 | Cherry | Xtrfy K5V2 | CX-K5V2 | 1C6C:C00C |
 | Ducky | One 2 SF / Mecha SF | DKON1967ST, DKME2067ST | – |
 | Ducky | One 3 Mini | DKON2161ST | – |
@@ -45,7 +45,9 @@ Mitgeliefert, aus den Handbüchern der Hersteller:
 | Keychron | V3 | – (QMK-Standardbelegung) | 3434:0333 |
 | Montech | MKey PRO 75 | MK75DB, MK75DY, MK75FB, MK75FY | 362D:1701, 362D:1700 |
 
-- Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„Tastenkürzel-Anleitung“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung. Der Knopf **„Tastenkürzel anzeigen“** springt direkt zur Anleitung.
+- Bei jeder Tastatur legst du im Reiter „Beleuchtung“ unter **„Tastenkürzel-Anleitung“** fest, welche Anleitung zu ihr gehört. „Automatisch“ erkennt die Modelle mit USB-Kennung.
+- Ein blauer Punkt markiert die Anleitung angeschlossener Tastaturen, sie steht ganz oben. Das klappt auch bei nicht steuerbaren Modellen, deren USB-Kennung Lumikey kennt (Akko 5087S RGB, Cherry K5V2).
+- Der Knopf **„Tastenkürzel anzeigen“** springt direkt zur Anleitung.
 - **Bearbeiten** ändert eine Anleitung, **＋ Eigene Anleitung** legt eine für ein weiteres Modell an. Eine Zeile pro Eintrag: `# Überschrift` beginnt eine Karte, `Fn + Taste | Was passiert` ist ein Tastenkürzel, alles andere ein Hinweis.
 - Geänderte mitgelieferte Anleitungen lassen sich mit **„Änderungen verwerfen“** zurücksetzen.
 

@@ -14,6 +14,7 @@ public sealed class GuideItemViewModel(GuideInfo info) : ObservableObject
     private GuideInfo _info = info;
     private string _usedBy = "";
     private bool _isInUse;
+    private bool _isConnected;
 
     public GuideInfo Info
     {
@@ -24,6 +25,7 @@ public sealed class GuideItemViewModel(GuideInfo info) : ObservableObject
             {
                 OnPropertyChanged(nameof(Manufacturer));
                 OnPropertyChanged(nameof(Model));
+                OnPropertyChanged(nameof(ListName));
                 OnPropertyChanged(nameof(Subtitle));
             }
         }
@@ -47,6 +49,27 @@ public sealed class GuideItemViewModel(GuideInfo info) : ObservableObject
         get => _isInUse;
         set => Set(ref _isInUse, value);
     }
+
+    /// <summary>Eine Tastatur dieses Modells ist gerade angeschlossen.</summary>
+    public bool IsConnected
+    {
+        get => _isConnected;
+        set
+        {
+            if (Set(ref _isConnected, value))
+            {
+                OnPropertyChanged(nameof(ListName));
+            }
+        }
+    }
+
+    /// <summary>Position in der Liste.</summary>
+    public int Order { get; set; }
+
+    /// <summary>Angeschlossene stehen in einer eigenen Gruppe ganz oben, alle anderen beim Hersteller.</summary>
+    public string Group => IsConnected ? "Angeschlossen" : Manufacturer;
+
+    public string ListName => IsConnected ? Info.DisplayName : Model;
 
     public bool Matches(string search) =>
         string.IsNullOrWhiteSpace(search)
@@ -73,7 +96,8 @@ public sealed class GuidesViewModel : ObservableObject
         _changed = changed;
 
         View = CollectionViewSource.GetDefaultView(Items);
-        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(GuideItemViewModel.Manufacturer)));
+        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(GuideItemViewModel.Group)));
+        View.SortDescriptions.Add(new SortDescription(nameof(GuideItemViewModel.Order), ListSortDirection.Ascending));
         View.Filter = o => o is GuideItemViewModel item && item.Matches(SearchText);
 
         NewCommand = new RelayCommand(NewGuide);
@@ -88,6 +112,9 @@ public sealed class GuidesViewModel : ObservableObject
 
     public ObservableCollection<GuideItemViewModel> Items { get; } = [];
     public ICollectionView View { get; }
+
+    /// <summary>USB-Kennungen aller angeschlossenen Tastaturen, auch der nicht steuerbaren. Wirkt beim nächsten <see cref="Reload"/>.</summary>
+    public IReadOnlySet<(int Vid, int Pid)> ConnectedUsbIds { get; set; } = new HashSet<(int, int)>();
 
     public ICommand NewCommand { get; }
     public ICommand EditCommand { get; }
@@ -127,9 +154,12 @@ public sealed class GuidesViewModel : ObservableObject
     public IReadOnlyList<GuideSection> Sections => LightingGuides.ParseSections(Selected?.Info.Text);
     public bool HasSections => Sections.Count > 0;
 
-    public string UsedByText => Selected is null || string.IsNullOrEmpty(Selected.UsedBy)
-        ? "Keiner deiner Tastaturen zugeordnet. Zuordnen kannst du sie im Reiter „Beleuchtung“ bei der Tastatur."
-        : $"Verwendet von: {Selected.UsedBy}";
+    public string UsedByText => Selected switch
+    {
+        { UsedBy.Length: > 0 } s => $"Verwendet von: {s.UsedBy}",
+        { IsConnected: true } => "Gerade angeschlossen. Lumikey steuert diese Tastatur nicht, die Tastenkürzel gelten direkt an der Tastatur.",
+        _ => "Keiner deiner Tastaturen zugeordnet. Zuordnen kannst du sie im Reiter „Beleuchtung“ bei der Tastatur.",
+    };
 
     public string ResetLabel => Selected?.Info.IsCustom == true ? "Anleitung löschen" : "Änderungen verwerfen";
 
@@ -185,17 +215,21 @@ public sealed class GuidesViewModel : ObservableObject
             .GroupBy(x => x.Guide!.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Keyboard.DisplayName)), StringComparer.OrdinalIgnoreCase);
 
+        var connected = ConnectedGuideIds();
+
         foreach (var stale in Items.Where(i => guides.All(g => !string.Equals(g.Id, i.Id, StringComparison.OrdinalIgnoreCase))).ToList())
         {
             Items.Remove(stale);
         }
 
-        foreach (var guide in guides)
+        foreach (var (index, guide) in guides.Index())
         {
+            var isConnected = connected.Contains(guide.Id);
+            var order = isConnected ? index : guides.Count + index;
             var item = Items.FirstOrDefault(i => string.Equals(i.Id, guide.Id, StringComparison.OrdinalIgnoreCase));
             if (item is null)
             {
-                item = new GuideItemViewModel(guide);
+                item = new GuideItemViewModel(guide) { IsConnected = isConnected, Order = order };
                 Items.Add(item);
             }
             else
@@ -205,6 +239,8 @@ public sealed class GuidesViewModel : ObservableObject
 
             item.UsedBy = usage.GetValueOrDefault(guide.Id, "");
             item.IsInUse = item.UsedBy.Length > 0;
+            item.IsConnected = isConnected;
+            item.Order = order;
         }
 
         View.Refresh();
@@ -215,6 +251,30 @@ public sealed class GuidesViewModel : ObservableObject
         }
 
         NotifyDetail();
+    }
+
+    private HashSet<string> ConnectedGuideIds()
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var controlled = _keyboards().Where(k => k.IsConnected).ToList();
+        foreach (var keyboard in controlled)
+        {
+            if (_library.ForKeyboard(keyboard.Entry) is { } guide)
+            {
+                ids.Add(guide.Id);
+            }
+        }
+
+        // Nicht steuerbare Tastaturen erkennt Lumikey an der USB-Kennung.
+        foreach (var (vid, pid) in ConnectedUsbIds)
+        {
+            if (!controlled.Any(k => k.Entry.VendorId == vid && k.Entry.ProductId == pid) && LightingGuides.Find(vid, pid) is { } guide)
+            {
+                ids.Add(guide.Id);
+            }
+        }
+
+        return ids;
     }
 
     private void NewGuide()

@@ -24,7 +24,8 @@ public sealed class DetectedKeyboard
 
 /// <summary>
 /// Findet angeschlossene Tastaturen mit VIA-Schnittstelle über die Windows-Geräteverwaltung.
-/// Schlüssel ist die Container-ID des physischen Geräts. Alle anderen Geräte (z. B. Funkempfänger) bleiben außen vor.
+/// Schlüssel ist die Container-ID des physischen Geräts. Von allen anderen Tastaturen wird nur die USB-Kennung gemeldet,
+/// damit der Reiter „Tastenkürzel“ ihre Anleitung als angeschlossen markieren kann.
 /// </summary>
 public sealed class KeyboardDiscovery : IDisposable
 {
@@ -32,19 +33,26 @@ public sealed class KeyboardDiscovery : IDisposable
 
     private readonly object _gate = new();
     private readonly Dictionary<string, DeviceInformation> _devices = [];
+    private readonly Dictionary<string, DeviceInformation> _allKeyboards = [];
     private readonly Dictionary<Guid, string> _containerNames = [];
     private DeviceWatcher? _watcher;
+    private DeviceWatcher? _allWatcher;
     private CancellationTokenSource? _rebuildDelay;
 
-    /// <summary>Wird (auf einem Hintergrund-Thread) ausgelöst, wenn sich die Liste geändert hat.</summary>
-    public event Action<IReadOnlyList<DetectedKeyboard>>? KeyboardsChanged;
+    /// <summary>Wird (auf einem Hintergrund-Thread) ausgelöst, wenn sich etwas geändert hat: VIA-Tastaturen und USB-Kennungen aller Tastaturen.</summary>
+    public event Action<IReadOnlyList<DetectedKeyboard>, IReadOnlySet<(int Vid, int Pid)>>? KeyboardsChanged;
 
     public void Start()
     {
         _watcher = DeviceInformation.CreateWatcher(
             HidSelector(ViaProtocol.RawHidUsagePage, ViaProtocol.RawHidUsage), [ContainerIdProperty]);
-        Hook(_watcher);
+        Hook(_watcher, _devices);
         _watcher.Start();
+
+        // Usage Page 1, Usage 6 = jede HID-Tastatur
+        _allWatcher = DeviceInformation.CreateWatcher(HidSelector(0x01, 0x06), [ContainerIdProperty]);
+        Hook(_allWatcher, _allKeyboards);
+        _allWatcher.Start();
     }
 
     /// <summary>Erzwingt eine neue Suche.</summary>
@@ -54,6 +62,7 @@ public sealed class KeyboardDiscovery : IDisposable
         lock (_gate)
         {
             _devices.Clear();
+            _allKeyboards.Clear();
         }
 
         Start();
@@ -68,13 +77,13 @@ public sealed class KeyboardDiscovery : IDisposable
         "System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True AND " +
         $"System.DeviceInterface.Hid.UsagePage:={usagePage} AND System.DeviceInterface.Hid.UsageId:={usageId}";
 
-    private void Hook(DeviceWatcher watcher)
+    private void Hook(DeviceWatcher watcher, Dictionary<string, DeviceInformation> target)
     {
         watcher.Added += (_, info) =>
         {
             lock (_gate)
             {
-                _devices[info.Id] = info;
+                target[info.Id] = info;
             }
 
             ScheduleRebuild();
@@ -83,7 +92,7 @@ public sealed class KeyboardDiscovery : IDisposable
         {
             lock (_gate)
             {
-                if (_devices.TryGetValue(update.Id, out var info))
+                if (target.TryGetValue(update.Id, out var info))
                 {
                     info.Update(update);
                 }
@@ -95,7 +104,7 @@ public sealed class KeyboardDiscovery : IDisposable
         {
             lock (_gate)
             {
-                _devices.Remove(update.Id);
+                target.Remove(update.Id);
             }
 
             ScheduleRebuild();
@@ -121,13 +130,30 @@ public sealed class KeyboardDiscovery : IDisposable
                 var list = await BuildAsync();
                 if (!cts.IsCancellationRequested)
                 {
-                    KeyboardsChanged?.Invoke(list);
+                    KeyboardsChanged?.Invoke(list, ConnectedUsbIds());
                 }
             }
             catch (OperationCanceledException)
             {
             }
         });
+    }
+
+    private HashSet<(int Vid, int Pid)> ConnectedUsbIds()
+    {
+        var ids = new HashSet<(int, int)>();
+        lock (_gate)
+        {
+            foreach (var path in _allKeyboards.Keys)
+            {
+                if (LightingGuides.IdsFromDevicePath(path) is ({ } vid, { } pid))
+                {
+                    ids.Add((vid, pid));
+                }
+            }
+        }
+
+        return ids;
     }
 
     private async Task<IReadOnlyList<DetectedKeyboard>> BuildAsync()
@@ -199,12 +225,16 @@ public sealed class KeyboardDiscovery : IDisposable
 
     private void Stop()
     {
-        if (_watcher is { Status: DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted })
+        foreach (var watcher in new[] { _watcher, _allWatcher })
         {
-            _watcher.Stop();
+            if (watcher is { Status: DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted })
+            {
+                watcher.Stop();
+            }
         }
 
         _watcher = null;
+        _allWatcher = null;
     }
 
     public void Dispose()

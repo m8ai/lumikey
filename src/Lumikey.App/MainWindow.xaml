@@ -80,21 +80,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="⌨" Margin="0,0,6,0" />
                                         <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="235" />
-                                        <Ellipse Width="9" Height="9" Margin="7,2,0,0" VerticalAlignment="Center" ToolTip="Gerade angeschlossen"
-                                                 Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}">
-                                            <Ellipse.Style>
-                                                <Style TargetType="Ellipse">
-                                                    <Setter Property="Fill" Value="#3D7BFF" />
-                                                    <Style.Triggers>
-                                                        <!-- Heller Rand, damit der Punkt auf der blauen Auswahl sichtbar bleibt -->
-                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                            <Setter Property="Stroke" Value="White" />
-                                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Ellipse.Style>
-                                        </Ellipse>
+                                        <Ellipse Style="{StaticResource ConnectedDot}" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding StatusText}" FontSize="12" Style="{StaticResource Muted}" />
                                 </StackPanel>
@@ -275,8 +261,6 @@
                             <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                                 <Button Content="＋ Eigene Anleitung" Command="{Binding NewCommand}" HorizontalAlignment="Stretch"
                                         ToolTip="Anleitung für ein weiteres Tastaturmodell anlegen, z. B. aus dessen Handbuch" />
-                                <TextBlock Margin="0,8,0,0" FontSize="12" Style="{StaticResource Muted}" TextWrapping="Wrap"
-                                           Text="● = einer deiner Tastaturen zugeordnet" />
                             </StackPanel>
                             <ListBox ItemsSource="{Binding View}" SelectedItem="{Binding Selected}" BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -293,8 +277,8 @@
                                     <DataTemplate DataType="{x:Type vm:GuideItemViewModel}">
                                         <StackPanel Margin="2,3">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Model}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="250" />
-                                                <TextBlock Text=" ●" Foreground="#3D7BFF" Visibility="{Binding IsInUse, Converter={StaticResource BoolToVis}}" />
+                                                <TextBlock Text="{Binding ListName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                                                <Ellipse Style="{StaticResource ConnectedDot}" />
                                             </StackPanel>
                                             <TextBlock Text="{Binding Subtitle}" FontSize="12" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding UsedBy}" FontSize="12" Foreground="#3D7BFF" TextTrimming="CharacterEllipsis"

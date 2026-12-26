@@ -277,7 +277,7 @@ public static partial class LightingGuides
                 Fn + Q (3 Sekunden) | Windows-Modus
                 Fn + O (3 Sekunden) | Mac-Modus
                 """),
-            []),
+            [(0x3151, 0x4003)]),
     ];
 
     /// <summary>Mitgelieferte Anleitung zu einer Id, falls vorhanden.</summary>

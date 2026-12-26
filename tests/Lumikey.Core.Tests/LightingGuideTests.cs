@@ -70,6 +70,7 @@ public sealed class LightingGuideTests
         Assert.AreEqual(LightingGuides.KeychronV3Id, LightingGuides.Find(0x3434, 0x0333)?.Id);
         Assert.AreEqual(LightingGuides.DuckyTinker75Id, LightingGuides.Find(0x3233, 0x0011)?.Id);
         Assert.AreEqual(LightingGuides.MontechMKeyPro75Id, LightingGuides.Find(0x362D, 0x1701)?.Id);
+        Assert.AreEqual(LightingGuides.Akko5087SId, LightingGuides.Find(0x3151, 0x4003)?.Id);
         Assert.IsNull(LightingGuides.Find(0x046D, 0xC548));
         Assert.IsNull(LightingGuides.Find(null, null));
     }

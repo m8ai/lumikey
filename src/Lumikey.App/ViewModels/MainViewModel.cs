@@ -87,7 +87,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ? string.Join(" ", store.LoadWarnings)
             : "Suche nach Tastaturen …";
 
-        _discovery.KeyboardsChanged += list => _dispatcher.BeginInvoke(() => OnKeyboardsDetected(list));
+        _discovery.KeyboardsChanged += (list, usbIds) => _dispatcher.BeginInvoke(() => OnKeyboardsDetected(list, usbIds));
         _discovery.Start();
     }
 
@@ -500,8 +500,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ScheduleSave();
     }
 
-    private void OnKeyboardsDetected(IReadOnlyList<DetectedKeyboard> detected)
+    private void OnKeyboardsDetected(IReadOnlyList<DetectedKeyboard> detected, IReadOnlySet<(int Vid, int Pid)> usbIds)
     {
+        Guides.ConnectedUsbIds = usbIds;
         _connected = detected.ToDictionary(d => d.Key, StringComparer.OrdinalIgnoreCase);
 
         foreach (var vm in Keyboards)
