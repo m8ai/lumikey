@@ -90,6 +90,8 @@ dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained false -o p
 dotnet publish src/Lumikey.App -c Release -r win-x64 --self-contained -o publish/mit-runtime
 ```
 
+Mit `-p:Version=1.2.3` am Ende bekommt die EXE eine Versionsnummer. Sie steht im Fenster neben dem Namen „Lumikey“ und in den Dateieigenschaften. Ohne Angabe steht dort „Entwicklungsversion“. Bei Releases kommt die Nummer automatisch aus dem Tag.
+
 Das Ergebnis ist jeweils eine einzige `Lumikey.exe`. Kopiere sie in einen Ordner, für den du Schreibrechte hast, z. B. `C:\Tools\Lumikey\`.
 
 Hinweis zur Variante mit eingebautem .NET: Beim ersten Start entpackt sich die EXE einmalig in einen Cache-Ordner (`%TEMP%\.net\Lumikey\…`). Das ist nötig, weil WPF sonst nicht aus einer einzelnen Datei startet. Der Ordner ist rund 140 MB groß; jede neue Version legt einen neuen an. Lumikey löscht beim Start die Ordner älterer Versionen automatisch. Den Cache kannst du auch jederzeit selbst löschen.

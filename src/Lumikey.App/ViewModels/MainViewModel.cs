@@ -101,6 +101,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string DataDirectory => _store.DataDirectory;
 
+    /// <summary>Version für die Kopfzeile. Die Nummer stammt aus dem Git-Tag; ohne sie ist es ein eigener Build.</summary>
+    public string VersionText { get; } = typeof(MainViewModel).Assembly.GetName().Version is { Major: > 0 } version
+        ? $"  v{version.ToString(3)}"
+        : "  Entwicklungsversion";
+
     /// <summary>Schließen (X) blendet das Fenster nur aus; Lumikey läuft im Infobereich weiter.</summary>
     public bool CloseToTray
     {
