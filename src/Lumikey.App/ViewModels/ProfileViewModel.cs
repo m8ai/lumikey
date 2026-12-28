@@ -102,13 +102,27 @@ public sealed class ProfileViewModel(RgbProfile model, Action<ProfileViewModel> 
             }
 
             Model.Effect = value.Key;
-            UpdateEffectOptions();
-            OnPropertyChanged(nameof(EffectName));
-            OnPropertyChanged(nameof(EffectHint));
-            OnPropertyChanged(nameof(ShowColor));
-            OnPropertyChanged(nameof(ShowSpeed));
+            NotifyEffect();
             Changed();
         }
+    }
+
+    private void NotifyEffect()
+    {
+        UpdateEffectOptions();
+        OnPropertyChanged(nameof(EffectName));
+        OnPropertyChanged(nameof(EffectHint));
+        OnPropertyChanged(nameof(ShowColor));
+        OnPropertyChanged(nameof(ShowSpeed));
+    }
+
+    /// <summary>Nach einer Änderung mehrerer Werte direkt am Modell aufrufen: meldet alles zusammen als eine Änderung.</summary>
+    public void NotifyModelChanged()
+    {
+        NotifyEffect();
+        OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(Speed));
+        Changed(nameof(Brightness));
     }
 
     public string EffectHint => ViaEffects.Get(Model.Effect) switch

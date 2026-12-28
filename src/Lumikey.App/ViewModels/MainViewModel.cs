@@ -34,6 +34,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string? _renameError;
     private bool _searchCompleted;
     private int _selectedTabIndex;
+    private string? _lastRandomEffect;
 
     public MainViewModel(LumikeyStore store)
     {
@@ -68,6 +69,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectedKeyboard = Keyboards.FirstOrDefault();
 
         NewProfileCommand = new RelayCommand(NewProfile);
+        RandomProfileCommand = new RelayCommand(RollRandomProfile);
         DuplicateProfileCommand = new RelayCommand(DuplicateProfile, () => SelectedProfile is not null);
         DeleteProfileCommand = new RelayCommand(DeleteProfile, () => SelectedProfile is not null && Profiles.Count > 1);
         SetDefaultProfileCommand = new RelayCommand(SetDefaultProfile, () => SelectedProfile is { IsDefault: false });
@@ -184,6 +186,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     // ---------- Befehle ----------
 
     public ICommand NewProfileCommand { get; }
+    public ICommand RandomProfileCommand { get; }
     public ICommand DuplicateProfileCommand { get; }
     public ICommand DeleteProfileCommand { get; }
     public ICommand SetDefaultProfileCommand { get; }
@@ -286,6 +289,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ProfileChoices.Add(new ProfileChoice(model.Id, model.Name));
         SelectedProfile = vm;
         StartRename();
+        ScheduleSave();
+    }
+
+    /// <summary>
+    /// Würfelt das Profil „Zufall“ neu (legt es beim ersten Mal an) und wendet es auf die ausgewählte Tastatur an.
+    /// Umbenannt bleibt ein Ergebnis erhalten, danach entsteht ein neues „Zufall“.
+    /// </summary>
+    private void RollRandomProfile()
+    {
+        var vm = Profiles.FirstOrDefault(p => string.Equals(p.Name, RandomProfile.Name, StringComparison.CurrentCultureIgnoreCase));
+        var model = vm?.Model ?? _profiles.Create(RandomProfile.Name);
+        RandomProfile.Roll(model, SelectedKeyboard?.Catalog, vm?.Model.Effect ?? _lastRandomEffect, Random.Shared);
+        _lastRandomEffect = model.Effect;
+
+        if (vm is null)
+        {
+            vm = new ProfileViewModel(model, OnProfileChanged);
+            Profiles.Add(vm);
+            UpdateEffectInfo();
+            ProfileChoices.Add(new ProfileChoice(model.Id, model.Name));
+        }
+        else
+        {
+            vm.NotifyModelChanged();
+        }
+
+        IsRenaming = false;
+        SelectedProfile = vm;
+        if (SelectedKeyboard is { IsConnected: true } keyboard)
+        {
+            keyboard.ProfileId = vm.Id;
+            StatusMessage = $"Gewürfelt: „{vm.EffectName}“ auf „{keyboard.DisplayName}“. Zum Behalten umbenennen.";
+        }
+        else
+        {
+            StatusMessage = $"Gewürfelt: „{vm.EffectName}“. Zum Behalten umbenennen.";
+        }
+
         ScheduleSave();
     }
 

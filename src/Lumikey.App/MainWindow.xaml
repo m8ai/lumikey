@@ -150,12 +150,14 @@
 
                         <UniformGrid Columns="2">
                             <Button Content="＋ Neu" Command="{Binding NewProfileCommand}" Margin="0,0,4,6" />
-                            <Button Content="Duplizieren" Command="{Binding DuplicateProfileCommand}" Margin="4,0,0,6" />
-                            <Button Content="Umbenennen" Command="{Binding StartRenameCommand}" Margin="0,0,4,6" />
-                            <Button Content="Löschen" Command="{Binding DeleteProfileCommand}" Margin="4,0,0,6" />
+                            <Button Content="🎲 Zufall" Command="{Binding RandomProfileCommand}" Margin="4,0,0,6"
+                                    ToolTip="Würfelt das Profil „Zufall“ neu und wendet es auf die ausgewählte Tastatur an. Zum Behalten umbenennen." />
+                            <Button Content="Duplizieren" Command="{Binding DuplicateProfileCommand}" Margin="0,0,4,6" />
+                            <Button Content="Umbenennen" Command="{Binding StartRenameCommand}" Margin="4,0,0,6" />
+                            <Button Content="Löschen" Command="{Binding DeleteProfileCommand}" Margin="0,0,4,6" />
+                            <Button Content="★ Als Standard" Command="{Binding SetDefaultProfileCommand}" Margin="4,0,0,6"
+                                    ToolTip="Als Standardprofil festlegen: wird von allen Tastaturen verwendet, die kein eigenes Profil haben" />
                         </UniformGrid>
-                        <Button Content="★ Als Standard festlegen" Command="{Binding SetDefaultProfileCommand}" Margin="0,0,0,6"
-                                ToolTip="Wird von allen Tastaturen verwendet, die kein eigenes Profil haben" />
                         <Button Content="Auf ausgewählte Tastatur anwenden" Padding="5,5,5,6" Command="{Binding ApplyToKeyboardCommand}" />
                     </StackPanel>
 

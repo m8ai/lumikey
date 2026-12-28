@@ -9,6 +9,7 @@ Ohne Cloud, Konto oder Telemetrie. Es gibt keine Abhängigkeiten außer offiziel
 
 - **Übersicht der Tastaturen**: Zeigt alle Tastaturen, die Lumikey steuern kann, mit Status und Hardware-ID. Ein blauer Punkt hinter dem Namen markiert angeschlossene Tastaturen. Andere Geräte (z. B. Funkempfänger) erscheinen nicht. Nicht verbundene Tastaturen bleiben in der Liste und lassen sich entfernen.
 - **RGB-Profile**: Profile anlegen, duplizieren, umbenennen, löschen, als Standard festlegen und einzelnen Tastaturen zuweisen, am schnellsten per Doppelklick auf das Profil.
+- **Zufallsprofil**: „🎲 Zufall“ würfelt Effekt, Farbe und Geschwindigkeit passend zur ausgewählten Tastatur und wendet das Ergebnis sofort an. Jeder Klick überschreibt das Profil „Zufall“. Gefällt es dir, benenne es um, dann bleibt es erhalten.
 - **Farben & Effekte**: Zur Wahl stehen genau die Effekte, die die ausgewählte Tastatur kennt. Dazu Farbe, Helligkeit und Geschwindigkeit. Eine Vorschau zeigt ungefähr, wie es aussieht.
 - **Ein/Aus**: Pro Tastatur oder für alle Tastaturen gleichzeitig.
 - **Infobereich (Tray)**: Lumikey läuft als Symbol im Infobereich der Taskleiste weiter, wenn du das Fenster schließt. Die Beleuchtung bleibt dadurch aktiv. Siehe [Im Infobereich weiterlaufen](#im-infobereich-weiterlaufen).
